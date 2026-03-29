@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Nonaga</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script defer src="{{ url_for('static', filename='js/game.js') }}"></script>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="app">
+
+    <!-- LEFT PANEL -->
+    <aside class="panel panel-left">
+        <div class="brand">
+            <h1 class="logo">Nonaga</h1>
+            <p class="logo-sub">Strategy · 2 Players</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="status-block">
+            <div class="player-indicator" id="player-indicator">
+                <div class="pip pip-1" id="pip-1"></div>
+                <span id="player-label">Player 1's turn</span>
+                <div class="pip pip-2" id="pip-2"></div>
+            </div>
+            <div class="phase-badge" id="phase-badge">Select a token</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot" style="border-color:#10B981; box-shadow:0 0 6px #10B98166;"></span>
+                <span>Token destinations</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="border-color:#F59E0B; box-shadow:0 0 6px #F59E0B66;"></span>
+                <span>Disc sources</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="border-color:#A78BFA; box-shadow:0 0 6px #A78BFA66;"></span>
+                <span>Disc destinations</span>
+            </div>
+        </div>
+
+        <div class="spacer"></div>
+
+        <button class="btn-reset" onclick="resetGame()">New Game</button>
+    </aside>
+
+    <!-- BOARD -->
+    <main class="board-wrap">
+        <canvas id="board" width="560" height="560"></canvas>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="panel panel-right">
+        <h2 class="log-title">Move Log</h2>
+        <div class="divider"></div>
+        <ol id="move-log" class="move-log"></ol>
+        <div class="log-empty" id="log-empty">No moves yet</div>
+    </aside>
+
+</div>
+
+</body>
+</html>

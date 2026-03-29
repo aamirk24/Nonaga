@@ -1,0 +1,293 @@
+/* ───────────────────────────────────────────
+   NONAGA — UI Redesign
+   Aesthetic: Dark game-table, warm cream discs,
+   glowing ring highlights, Playfair Display header
+──────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg:          #0E0E0F;
+    --surface:     #161618;
+    --surface-2:   #1E1E21;
+    --border:      #2A2A2E;
+    --border-soft: #222226;
+
+    --text-primary:   #E8E0D0;
+    --text-secondary: #7A7570;
+    --text-muted:     #4A4540;
+
+    --accent-emerald: #10B981;
+    --accent-amber:   #F59E0B;
+    --accent-violet:  #A78BFA;
+    --accent-white:   #FFFFFF;
+
+    --disc-fill:    #D9CBAF;
+    --disc-stroke:  #B5A48A;
+    --disc-empty:   #2A2826;
+    --disc-shadow:  rgba(0,0,0,0.6);
+
+    --p1-color: #E03030;
+    --p2-color: #1A1A1A;
+
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+}
+
+html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow: hidden;
+}
+
+/* ── Grain overlay ── */
+.grain {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+}
+
+/* ── App shell ── */
+.app {
+    display: grid;
+    grid-template-columns: 220px 1fr 220px;
+    grid-template-rows: 100vh;
+    height: 100vh;
+    gap: 0;
+}
+
+/* ── Panels ── */
+.panel {
+    background: var(--surface);
+    border-color: var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 20px;
+    overflow: hidden;
+}
+
+.panel-left  { border-right: 1px solid var(--border); }
+.panel-right { border-left:  1px solid var(--border); }
+
+/* ── Brand ── */
+.brand { margin-bottom: 4px; }
+
+.logo {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.logo-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 4px;
+}
+
+/* ── Divider ── */
+.divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+}
+
+/* ── Status ── */
+.status-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.player-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.pip {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: opacity 0.3s, box-shadow 0.3s;
+}
+
+.pip-1 {
+    background: var(--p1-color);
+    opacity: 0.3;
+}
+
+.pip-2 {
+    background: #888;
+    opacity: 0.3;
+}
+
+.pip.active-pip {
+    opacity: 1;
+    box-shadow: 0 0 8px currentColor;
+}
+
+.pip-1.active-pip { box-shadow: 0 0 10px var(--p1-color); }
+.pip-2.active-pip { box-shadow: 0 0 10px #888; }
+
+.phase-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent-amber);
+    letter-spacing: 0.04em;
+    transition: color 0.3s;
+}
+
+.phase-badge.phase-token   { color: var(--accent-emerald); }
+.phase-badge.phase-dest    { color: var(--accent-emerald); }
+.phase-badge.phase-source  { color: var(--accent-amber); }
+.phase-badge.phase-discdst { color: var(--accent-violet); }
+.phase-badge.phase-gameover { color: #FFD700; }
+
+/* ── Legend ── */
+.legend {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2.5px solid;
+    background: transparent;
+    flex-shrink: 0;
+}
+
+/* ── Spacer ── */
+.spacer { flex: 1; }
+
+/* ── Reset button ── */
+.btn-reset {
+    width: 100%;
+    padding: 11px 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.btn-reset:hover {
+    background: var(--surface);
+    color: var(--text-primary);
+    border-color: #444;
+}
+
+.btn-reset:active {
+    transform: scale(0.98);
+}
+
+/* ── Board wrap ── */
+.board-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    position: relative;
+}
+
+/* Subtle radial glow behind the board */
+.board-wrap::before {
+    content: '';
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(210,190,140,0.06) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+canvas {
+    display: block;
+    cursor: crosshair;
+    position: relative;
+    z-index: 1;
+}
+
+/* ── Move log ── */
+.log-title {
+    font-family: 'Playfair Display', serif;
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--text-primary);
+    letter-spacing: -0.2px;
+}
+
+.move-log {
+    flex: 1;
+    overflow-y: auto;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+.move-log::-webkit-scrollbar { width: 4px; }
+.move-log::-webkit-scrollbar-track { background: transparent; }
+.move-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.move-log li {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border-soft);
+    list-style-position: outside;
+}
+
+.move-log li:last-child {
+    color: var(--text-primary);
+}
+
+.log-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 8px;
+    font-style: italic;
+}

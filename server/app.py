@@ -1,6 +1,7 @@
 from flask import Flask, render_template, jsonify, request
 from game.game_state import GameState
 from game.notation import move_to_notation
+from ai.minimax import minimax
 
 app = Flask(
     __name__,
@@ -53,6 +54,7 @@ def serialize_state():
     data = game.to_dict()
     data["move_log"] = move_log
     return data
+
 
 @app.route("/")
 def index():
@@ -145,15 +147,13 @@ def move():
                 "token_to": token_to
             }
 
-            # If your engine ever allows an immediate win after token move,
-            # log the token move alone.
             if game.game_over:
                 move_log.append(format_move_entry(player, token_from, token_to))
                 pending_turn = None
 
             return jsonify(serialize_state())
 
-        # Full turn completion: use the remembered token move
+        # Full turn completion
         disc_from = tuple(data["disc_from"])
         disc_to = tuple(data["disc_to"])
 
@@ -187,6 +187,57 @@ def move():
         return jsonify({"error": str(e)}), 400
 
     return jsonify(serialize_state())
+
+
+@app.route("/ai_move", methods=["POST"])
+def ai_move():
+    global pending_turn, move_log
+
+    try:
+        if game.game_over:
+            return json_error("Game is already over.")
+
+        if game.awaiting_disc_relocation:
+            return json_error("Cannot ask AI to move in the middle of a turn. Finish the current relocation first.")
+
+        depth = request.args.get("depth", default=2, type=int)
+        if depth is None or depth < 1:
+            return json_error("depth must be an integer >= 1.")
+
+        player = game.current_player
+        score, best_move = minimax(game, depth=depth, maximising=True)
+
+        if best_move is None:
+            return json_error("AI could not find a legal move.")
+
+        token_from = best_move["token_from"]
+        token_to = best_move["token_to"]
+        disc_from = best_move["disc_from"]
+        disc_to = best_move["disc_to"]
+
+        game.move_token(token_from, token_to)
+        game.relocate_disc(disc_from, disc_to)
+
+        move_log.append(
+            format_move_entry(player, token_from, token_to, disc_from, disc_to)
+        )
+        pending_turn = None
+
+        data = serialize_state()
+        data["ai_depth"] = depth
+        data["ai_score"] = score
+        data["ai_move"] = {
+            "token_from": list(token_from),
+            "token_to": list(token_to),
+            "disc_from": list(disc_from),
+            "disc_to": list(disc_to)
+        }
+
+        return jsonify(data)
+
+    except Exception as e:
+        pending_turn = None
+        return json_error(f"AI move failed: {e}")
 
 
 @app.route("/reset", methods=["POST"])

@@ -15,6 +15,11 @@ let legalDestinations = [];
 let legalDiscSources = [];
 let legalDiscDestinations = [];
 
+// Human vs AI state
+let humanVsAI = false;
+let aiDepth = 2;
+let aiThinking = false;
+
 // ─── Hex geometry (pointy-top offset rows) ───────────────────────────────────
 const HEX_RADIUS = 25;
 const CELL_W = Math.sqrt(3) * HEX_RADIUS;
@@ -35,10 +40,10 @@ const C = {
     p2Fill:       "#111111",
     p2Stroke:     "#555555",
 
-    hlDestination: "#10B981",   // emerald — token destinations
-    hlSource:      "#F59E0B",   // amber   — disc sources
-    hlDiscDest:    "#A78BFA",   // violet  — disc destinations
-    hlSelected:    "#FFFFFF",   // white   — selected token
+    hlDestination: "#10B981",
+    hlSource:      "#F59E0B",
+    hlDiscDest:    "#A78BFA",
+    hlSelected:    "#FFFFFF",
 
     winRing:      "#FFD700",
     winOverlayBg: "rgba(14,14,15,0.82)",
@@ -76,6 +81,30 @@ function isWinningToken(r, c) {
     return containsPos(winnerTokens, [r, c]);
 }
 
+function isAITurn() {
+    return humanVsAI && state && !state.game_over && state.current_player === 2 && !state.awaiting_disc_relocation;
+}
+
+function toggleAIMode(enabled) {
+    humanVsAI = enabled;
+    const sub = document.getElementById("ai-mode-sub");
+    if (sub) {
+        sub.textContent = enabled ? "AI plays as Player 2" : "Two human players";
+    }
+
+    if (humanVsAI) {
+        maybeTriggerAIMove();
+    } else {
+        aiThinking = false;
+        draw();
+    }
+}
+
+function updateAIDepth(value) {
+    const parsed = parseInt(value, 10);
+    aiDepth = Number.isNaN(parsed) ? 2 : parsed;
+}
+
 // ─── Hex geometry helpers ─────────────────────────────────────────────────────
 function getHexRawPosition(row, col) {
     return {
@@ -85,7 +114,6 @@ function getHexRawPosition(row, col) {
 }
 
 function getBoardLayout(board) {
-    // Find bounding box of all cells with disc or empty (non -1)
     let minX = Infinity, minY = Infinity;
     let maxX = -Infinity, maxY = -Infinity;
 
@@ -122,21 +150,18 @@ function getHexPosition(row, col, layout) {
 }
 
 // ─── Drawing primitives ───────────────────────────────────────────────────────
-
-/** Build a pointy-top hexagon path centred at (cx, cy) with outer radius r */
 function hexPathCentre(cx, cy, r) {
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
-        const angle = (Math.PI / 3) * i - Math.PI / 6; // pointy-top
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
         const px = cx + r * Math.cos(angle);
         const py = cy + r * Math.sin(angle);
         if (i === 0) ctx.moveTo(px, py);
-        else         ctx.lineTo(px, py);
+        else ctx.lineTo(px, py);
     }
     ctx.closePath();
 }
 
-/** Convenience: build path from top-left corner position (matching old API) */
 function hexPath(x, y) {
     const cx = x + CELL_W / 2;
     const cy = y + CELL_H / 2;
@@ -149,13 +174,11 @@ function pointHitsHex(row, col, clickX, clickY, layout) {
     return ctx.isPointInPath(clickX, clickY);
 }
 
-function drawDisc(cx, cy, cellValue, r, c) {
+function drawDisc(cx, cy, cellValue) {
     const outerR = HEX_RADIUS - 1.5;
     const innerR = HEX_RADIUS - 4;
 
     if (cellValue === 1) {
-        // ── Disc present ─────────────────────────────────────
-        // Drop shadow
         ctx.save();
         ctx.shadowColor = C.discShadow;
         ctx.shadowBlur = 8;
@@ -165,20 +188,17 @@ function drawDisc(cx, cy, cellValue, r, c) {
         ctx.fill();
         ctx.restore();
 
-        // Outer ring
         hexPathCentre(cx, cy, outerR);
         ctx.strokeStyle = C.discStroke;
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Subtle inner bevel highlight
         hexPathCentre(cx, cy, innerR);
         ctx.strokeStyle = "rgba(255,255,255,0.12)";
         ctx.lineWidth = 1;
         ctx.stroke();
 
     } else if (cellValue === 0) {
-        // ── Empty valid position ──────────────────────────────
         hexPathCentre(cx, cy, outerR);
         ctx.fillStyle = C.discEmpty;
         ctx.fill();
@@ -186,52 +206,48 @@ function drawDisc(cx, cy, cellValue, r, c) {
         ctx.strokeStyle = C.discEmptyStroke;
         ctx.lineWidth = 1;
         ctx.stroke();
-
     }
-    // cellValue === -1: dead cell — don't render
 }
 
-function drawHighlightRing(cx, cy, color, lineWidth, pulseKey) {
-    hexPathCentre(cx, cy, HEX_RADIUS + 3.5);
+// Inset filled overlay — never bleeds outside the hex so adjacent cells stay clean
+function drawHighlightOverlay(cx, cy, color, dashed) {
+    const innerR = HEX_RADIUS - 2;
+    hexPathCentre(cx, cy, innerR);
+    ctx.fillStyle = color + "28"; // ~16% opacity fill
+    ctx.fill();
+    hexPathCentre(cx, cy, innerR);
     ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
+    ctx.lineWidth = 2;
+    if (dashed) ctx.setLineDash([4, 3]);
     ctx.stroke();
-
-    // Outer glow pass
-    hexPathCentre(cx, cy, HEX_RADIUS + 5);
-    ctx.strokeStyle = color + "44";
-    ctx.lineWidth = lineWidth + 2;
-    ctx.stroke();
+    if (dashed) ctx.setLineDash([]);
 }
 
 function drawHighlights(r, c, cx, cy) {
     ctx.save();
     ctx.shadowBlur = 0;
 
-    if (selected && selected[0] === r && selected[1] === c) {
-        drawHighlightRing(cx, cy, C.hlSelected, 2.5);
-    }
-
     if (containsPos(legalDestinations, [r, c])) {
-        drawHighlightRing(cx, cy, C.hlDestination, 2.5);
+        drawHighlightOverlay(cx, cy, C.hlDestination, false);
     }
 
     if (containsPos(legalDiscSources, [r, c])) {
-        drawHighlightRing(cx, cy, C.hlSource, 2.5);
+        drawHighlightOverlay(cx, cy, C.hlSource, false);
     }
 
     if (discFrom && samePos(discFrom, [r, c])) {
-        // The chosen source disc — show a dashed ring
-        hexPathCentre(cx, cy, HEX_RADIUS + 3.5);
-        ctx.strokeStyle = C.hlSource;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        drawHighlightOverlay(cx, cy, C.hlSource, true);
     }
 
     if (containsPos(legalDiscDestinations, [r, c])) {
-        drawHighlightRing(cx, cy, C.hlDiscDest, 2.5);
+        drawHighlightOverlay(cx, cy, C.hlDiscDest, false);
+    }
+
+    if (selected && selected[0] === r && selected[1] === c) {
+        hexPathCentre(cx, cy, HEX_RADIUS - 2);
+        ctx.strokeStyle = C.hlSelected;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
     }
 
     ctx.restore();
@@ -242,7 +258,6 @@ function drawToken(r, c, cx, cy) {
 
     for (const t of (state.tokens["1"] || [])) {
         if (t[0] === r && t[1] === c) {
-            // Shadow
             ctx.save();
             ctx.shadowColor = "rgba(0,0,0,0.6)";
             ctx.shadowBlur = 8;
@@ -253,14 +268,12 @@ function drawToken(r, c, cx, cy) {
             ctx.fill();
             ctx.restore();
 
-            // Rim
             ctx.beginPath();
             ctx.arc(cx, cy, tokenR, 0, 2 * Math.PI);
             ctx.strokeStyle = C.p1Stroke;
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // Inner highlight
             ctx.beginPath();
             ctx.arc(cx - tokenR * 0.25, cy - tokenR * 0.25, tokenR * 0.3, 0, 2 * Math.PI);
             ctx.fillStyle = "rgba(255,255,255,0.12)";
@@ -294,7 +307,6 @@ function drawToken(r, c, cx, cy) {
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // Inner highlight
             ctx.beginPath();
             ctx.arc(cx - tokenR * 0.25, cy - tokenR * 0.25, tokenR * 0.3, 0, 2 * Math.PI);
             ctx.fillStyle = "rgba(255,255,255,0.08)";
@@ -319,7 +331,6 @@ function drawWinOverlay() {
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
 
-    // Glow circle
     const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 140);
     grad.addColorStop(0, "rgba(255, 215, 0, 0.18)");
     grad.addColorStop(1, "transparent");
@@ -347,8 +358,6 @@ function draw() {
     if (!state) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Background
     ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -358,14 +367,30 @@ function draw() {
     for (let r = 0; r < board.length; r++) {
         for (let c = 0; c < board[r].length; c++) {
             const cellValue = board[r][c];
-            if (cellValue === -1) continue; // dead cell — skip entirely
 
-            const { cx, cy } = (() => {
-                const pos = getHexCenter(r, c, layout);
-                return { cx: pos.x, cy: pos.y };
-            })();
+            // Dead cells (-1) are skipped UNLESS they are a legal disc destination.
+            // Relocation targets outside the initial hex have value -1 but must be shown.
+            const isDiscDest = containsPos(legalDiscDestinations, [r, c]);
+            if (cellValue === -1 && !isDiscDest) continue;
 
-            drawDisc(cx, cy, cellValue, r, c);
+            const pos = getHexCenter(r, c, layout);
+            const cx = pos.x;
+            const cy = pos.y;
+
+            // For -1 cells that are valid destinations, render a ghost empty slot
+            if (cellValue === -1) {
+                const outerR = HEX_RADIUS - 1.5;
+                hexPathCentre(cx, cy, outerR);
+                ctx.fillStyle = "#1A1916";
+                ctx.fill();
+                hexPathCentre(cx, cy, outerR);
+                ctx.strokeStyle = "#2E2B24";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            } else {
+                drawDisc(cx, cy, cellValue);
+            }
+
             drawHighlights(r, c, cx, cy);
             drawToken(r, c, cx, cy);
         }
@@ -381,10 +406,12 @@ function draw() {
 
 // ─── UI updates ───────────────────────────────────────────────────────────────
 function getPhaseMessage() {
+    if (aiThinking) return "AI thinking…";
     if (!state) return "Select a token";
     if (state.game_over) return `Player ${state.winner} wins!`;
+
     switch (phase) {
-        case "select_token":       return "Select a token";
+        case "select_token": return "Select a token";
         case "select_destination": return "Choose destination";
         case "select_disc_source": return "Choose a disc to pick up";
         case "select_disc_destination": return "Choose where to place it";
@@ -393,11 +420,13 @@ function getPhaseMessage() {
 }
 
 function getPhaseClass() {
+    if (aiThinking) return "phase-thinking";
     if (state?.game_over) return "phase-gameover";
+
     switch (phase) {
-        case "select_token":           return "phase-token";
-        case "select_destination":     return "phase-dest";
-        case "select_disc_source":     return "phase-source";
+        case "select_token": return "phase-token";
+        case "select_destination": return "phase-dest";
+        case "select_disc_source": return "phase-source";
         case "select_disc_destination": return "phase-discdst";
         default: return "phase-token";
     }
@@ -414,23 +443,38 @@ function updateUI() {
     if (label && state) {
         if (state.game_over) {
             label.textContent = `Player ${state.winner} wins!`;
+        } else if (aiThinking) {
+            label.textContent = "Player 2 (AI) thinking…";
+        } else if (humanVsAI && state.current_player === 2) {
+            label.textContent = "Player 2 (AI)'s turn";
         } else {
             label.textContent = `Player ${state.current_player}'s turn`;
         }
     }
 
-    // Activate the correct player pip
     const pip1 = document.getElementById("pip-1");
     const pip2 = document.getElementById("pip-2");
     if (pip1 && pip2 && state && !state.game_over) {
         pip1.classList.toggle("active-pip", state.current_player === 1);
         pip2.classList.toggle("active-pip", state.current_player === 2);
     }
+
+    document.body.classList.toggle("ai-thinking", aiThinking);
+
+    const toggle = document.getElementById("ai-toggle");
+    if (toggle && toggle.checked !== humanVsAI) {
+        toggle.checked = humanVsAI;
+    }
+
+    const depthSelect = document.getElementById("ai-depth");
+    if (depthSelect && String(aiDepth) !== depthSelect.value) {
+        depthSelect.value = String(aiDepth);
+    }
 }
 
 function renderMoveLog() {
     const moveLogEl = document.getElementById("move-log");
-    const emptyEl   = document.getElementById("log-empty");
+    const emptyEl = document.getElementById("log-empty");
     if (!moveLogEl) return;
 
     moveLogEl.innerHTML = "";
@@ -484,14 +528,20 @@ function getClickedBoardPosition(e) {
 async function fetchLegalTokenMoves() {
     const res = await fetch("/legal_token_moves");
     const data = await res.json();
-    if (!res.ok) { alert(data.error || "Failed to fetch legal token moves."); return; }
+    if (!res.ok) {
+        alert(data.error || "Failed to fetch legal token moves.");
+        return;
+    }
     legalTokenMoves = data.moves || [];
 }
 
 async function fetchLegalDiscSources() {
     const res = await fetch("/legal_disc_sources");
     const data = await res.json();
-    if (!res.ok) { alert(data.error || "Failed to fetch legal disc sources."); return false; }
+    if (!res.ok) {
+        alert(data.error || "Failed to fetch legal disc sources.");
+        return false;
+    }
     legalDiscSources = data.sources || [];
     return true;
 }
@@ -500,7 +550,10 @@ async function fetchLegalDiscDestinations(fromPos) {
     const [r, c] = fromPos;
     const res = await fetch(`/legal_disc_destinations?from_r=${r}&from_c=${c}`);
     const data = await res.json();
-    if (!res.ok) { alert(data.error || "Failed to fetch legal disc destinations."); return false; }
+    if (!res.ok) {
+        alert(data.error || "Failed to fetch legal disc destinations.");
+        return false;
+    }
     legalDiscDestinations = data.destinations || data.targets || [];
     return true;
 }
@@ -508,17 +561,54 @@ async function fetchLegalDiscDestinations(fromPos) {
 async function fetchState() {
     const res = await fetch("/state");
     state = await res.json();
+
     if (state.game_over) {
         clearLegalHighlights();
     } else {
         await fetchLegalTokenMoves();
     }
+
     draw();
+    maybeTriggerAIMove();
+}
+
+async function maybeTriggerAIMove() {
+    if (!humanVsAI || !state || state.game_over || state.awaiting_disc_relocation) return;
+    if (state.current_player !== 2 || aiThinking) return;
+
+    aiThinking = true;
+    resetTurnState();
+    clearLegalHighlights();
+    draw();
+
+    try {
+        const res = await fetch(`/ai_move?depth=${aiDepth}`, { method: "POST" });
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.error || "AI move failed.");
+            return;
+        }
+
+        state = data;
+        resetTurnState();
+        clearLegalHighlights();
+
+        if (!state.game_over) {
+            await fetchLegalTokenMoves();
+        }
+    } catch (err) {
+        alert("AI move failed.");
+    } finally {
+        aiThinking = false;
+        draw();
+    }
 }
 
 // ─── Click handler ────────────────────────────────────────────────────────────
 canvas.addEventListener("click", async (e) => {
-    if (!state || state.game_over) return;
+    if (!state || state.game_over || aiThinking) return;
+    if (humanVsAI && state.current_player === 2) return;
 
     const pos = getClickedBoardPosition(e);
     if (!pos) return;
@@ -529,10 +619,13 @@ canvas.addEventListener("click", async (e) => {
         if (!containsPos(myTokens, pos)) return;
 
         tokenFrom = pos;
-        selected  = pos;
+        selected = pos;
 
-        legalDestinations     = legalTokenMoves.filter(m => samePos(m.from, pos)).map(m => m.to);
-        legalDiscSources      = [];
+        legalDestinations = legalTokenMoves
+            .filter(m => samePos(m.from, pos))
+            .map(m => m.to);
+
+        legalDiscSources = [];
         legalDiscDestinations = [];
 
         phase = "select_destination";
@@ -544,7 +637,7 @@ canvas.addEventListener("click", async (e) => {
     if (phase === "select_destination") {
         if (!containsPos(legalDestinations, pos)) return;
 
-        tokenTo  = pos;
+        tokenTo = pos;
         selected = pos;
 
         const res = await fetch("/move", {
@@ -554,16 +647,23 @@ canvas.addEventListener("click", async (e) => {
         });
 
         const data = await res.json();
-        if (!res.ok) { alert(data.error || "Failed to move token."); return; }
+        if (!res.ok) {
+            alert(data.error || "Failed to move token.");
+            return;
+        }
 
         state = data;
 
-        if (state.game_over) { clearLegalHighlights(); draw(); return; }
+        if (state.game_over) {
+            clearLegalHighlights();
+            draw();
+            return;
+        }
 
         const ok = await fetchLegalDiscSources();
         if (!ok) return;
 
-        legalDestinations     = [];
+        legalDestinations = [];
         legalDiscDestinations = [];
 
         phase = "select_disc_source";
@@ -586,7 +686,7 @@ canvas.addEventListener("click", async (e) => {
         return;
     }
 
-    // ── Phase 4: choose disc destination ─────────────────────────────────────
+    // ── Phase 4: choose disc destination ──────────────────────────────────────
     if (phase === "select_disc_destination") {
         if (!containsPos(legalDiscDestinations, pos)) return;
 
@@ -595,19 +695,33 @@ canvas.addEventListener("click", async (e) => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 token_from: tokenFrom,
-                token_to:   tokenTo,
-                disc_from:  discFrom,
-                disc_to:    pos
+                token_to: tokenTo,
+                disc_from: discFrom,
+                disc_to: pos
             })
         });
 
         const data = await res.json();
-        if (!res.ok) { alert(data.error || "Failed to relocate disc."); return; }
+        if (!res.ok) {
+            alert(data.error || "Failed to relocate disc.");
+            return;
+        }
 
         state = data;
         resetTurnState();
 
-        if (state.game_over) { clearLegalHighlights(); draw(); return; }
+        if (state.game_over) {
+            clearLegalHighlights();
+            draw();
+            return;
+        }
+
+        if (humanVsAI && state.current_player === 2) {
+            clearLegalHighlights();
+            draw();
+            maybeTriggerAIMove();
+            return;
+        }
 
         await fetchLegalTokenMoves();
         draw();
@@ -618,6 +732,7 @@ canvas.addEventListener("click", async (e) => {
 async function resetGame() {
     await fetch("/reset", { method: "POST" });
     resetTurnState();
+    clearLegalHighlights();
     await fetchState();
 }
 

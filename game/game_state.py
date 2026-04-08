@@ -15,23 +15,17 @@ class GameState:
     def __init__(self):
         self.board = Board()
 
-        # Player tokens
         self.tokens = {
             1: [],
             2: []
         }
 
-        # Player 1 starts
         self.current_player = 1
-
-        # Track move phase
         self.awaiting_disc_relocation = False
 
-        # Initialize tokens in corners
         self._initialize_tokens()
 
         self.game_over = False
-
         self.winner = None
 
     # --------------------------------------------------
@@ -45,12 +39,12 @@ class GameState:
         """
 
         corners = [
-            (8, 9),  # upper-left
+            (8, 9),   # upper-left
             (8, 11),  # upper-right
-            (10, 12),  # right
-            (12, 11),  # lower-right
+            (10, 12), # right
+            (12, 11), # lower-right
             (12, 9),  # lower-left
-            (10, 8)  # left
+            (10, 8)   # left
         ]
 
         self.tokens[1] = [corners[0], corners[2], corners[4]]
@@ -126,7 +120,6 @@ class GameState:
         if not self._is_valid_slide(from_pos, to_pos):
             raise Exception("Illegal slide move.")
 
-        # Move token
         self.tokens[self.current_player].remove(from_pos)
         self.tokens[self.current_player].append(to_pos)
 
@@ -139,55 +132,34 @@ class GameState:
     def relocate_disc(self, from_pos, to_pos):
         """
         Phase 2 of a turn: pick up the disc at from_pos and place it at to_pos.
-
-        Source (from_pos) checks — must all pass before the disc is touched:
-          1. The game is not over and we are in the relocation phase
-          2. There is actually a disc at from_pos
-          3. from_pos is not the disc that was just placed (protection rule)
-          4. No token is sitting on from_pos
-          5. from_pos can slide out (>= 2 consecutive empty neighbours)
-          6. Removing from_pos leaves the board connected
-
-        Destination (to_pos) checks:
-          7. to_pos is in-bounds and passes _is_valid_relocation_target
-             (empty, no token, >= 2 adjacent discs on the post-removal board)
         """
         fr, fc = from_pos
 
-        # --- Phase / game state guards ---
         if self.game_over:
             raise Exception("Game is already over.")
 
         if not self.awaiting_disc_relocation:
             raise Exception("Move a token first.")
 
-        # --- Source check 1: must have a disc ---
         if not self.board.has_disc(fr, fc):
             raise Exception(f"No disc at source position {from_pos}.")
 
-        # --- Source check 2: protection rule ---
         if from_pos == self.board.last_moved_disc:
             raise Exception(
                 f"Cannot move the disc just relocated ({from_pos}). "
                 "It is protected for one turn."
             )
 
-        # --- Source check 3: no token on the source ---
         all_tokens = set(map(tuple, self.tokens[1])) | set(map(tuple, self.tokens[2]))
         if from_pos in all_tokens:
-            raise Exception(
-                f"Cannot pick up {from_pos}: a token is sitting on it."
-            )
+            raise Exception(f"Cannot pick up {from_pos}: a token is sitting on it.")
 
-        # --- Source check 4: slide-out rule ---
         if not self._can_slide_out(fr, fc):
             raise Exception(
                 f"Disc at {from_pos} cannot slide out: "
                 "it needs at least 2 consecutive empty neighbours."
             )
 
-        # --- Source check 5: connectivity after removal ---
-        # Use set_cell to probe without touching last_moved_disc
         self.board.set_cell(fr, fc, 0)
         connected = is_board_connected(self.board)
         self.board.set_cell(fr, fc, 1)
@@ -197,12 +169,9 @@ class GameState:
                 "two disconnected pieces."
             )
 
-        # --- Destination check ---
         if not self.board.is_valid_position(*to_pos):
             raise Exception(f"Destination {to_pos} is out of bounds.")
 
-        # Re-use generate_relocation_destinations for the authoritative check
-        # so destination validation is never duplicated
         valid_dests = self.generate_relocation_destinations(from_pos)
         if to_pos not in valid_dests:
             raise Exception(
@@ -210,11 +179,9 @@ class GameState:
                 "and adjacent to >= 2 discs on the post-removal board."
             )
 
-        # --- Execute relocation ---
         self.board.remove_disc(fr, fc)
         self.board.add_disc(*to_pos)
 
-        # Check win BEFORE switching player
         if self.check_win(self.current_player):
             self.game_over = True
             self.winner = self.current_player
@@ -237,15 +204,6 @@ class GameState:
     # --------------------------------------------------
 
     def _is_valid_relocation_target(self, row, col, forbidden_source=None):
-        """
-        A relocation target is legal if:
-        - it is a valid board cell
-        - it is currently empty
-        - no token is sitting on it
-        - it is not the source cell we just removed (no-op move is illegal)
-        - on the post-removal board, it is adjacent to at least 2 discs
-        """
-
         pos = (row, col)
 
         if not self.board.is_valid_position(row, col):
@@ -268,7 +226,7 @@ class GameState:
         return adjacent_discs >= 2
 
     # --------------------------------------------------
-    # Relocation Destination Generation (Bug 3)
+    # Relocation Destination Generation
     # --------------------------------------------------
 
     def generate_relocation_destinations(self, disc_from):
@@ -297,80 +255,72 @@ class GameState:
             self.board.set_cell(fr, fc, 1)
             return []
 
-        for r in range(self.board.height()):
-            for c in range(self.board.width()):
-                if not self.board.is_valid_position(r, c):
-                    continue
+        for r, c in self.board.all_positions:
+            if (r, c) == (fr, fc):
+                continue
 
-                if (r, c) == (fr, fc):
-                    continue
+            if self.board.has_disc(r, c):
+                continue
 
-                if self.board.has_disc(r, c):
-                    continue
+            if (r, c) in all_tokens:
+                continue
 
-                if (r, c) in all_tokens:
-                    continue
+            adj = sum(
+                1 for nr, nc in neighbours(self.board, r, c)
+                if self.board.has_disc(nr, nc)
+            )
+            if adj < 2:
+                continue
 
-                adj = sum(
-                    1 for nr, nc in neighbours(self.board, r, c)
-                    if self.board.has_disc(nr, nc)
-                )
-                if adj < 2:
-                    continue
-
-                destinations.append((r, c))
+            destinations.append((r, c))
 
         self.board.set_cell(fr, fc, 1)
         return destinations
 
     # --------------------------------------------------
-    # Relocation Source Generation (Bug 10 fix)
+    # Relocation Source Generation
     # --------------------------------------------------
+
+    def _candidate_source_discs(self):
+        """
+        Source discs that satisfy all structural legality checks except
+        'has at least one destination'. This avoids recomputing destination
+        lists twice inside generate_full_moves().
+        """
+        all_tokens = set(map(tuple, self.tokens[1])) | set(map(tuple, self.tokens[2]))
+        candidates = []
+
+        for r, c in self.board.valid_hex_cells:
+            if not self.board.has_disc(r, c):
+                continue
+
+            if (r, c) in all_tokens:
+                continue
+
+            if (r, c) == self.board.last_moved_disc:
+                continue
+
+            if not self._can_slide_out(r, c):
+                continue
+
+            self.board.set_cell(r, c, 0)
+            connected = is_board_connected(self.board)
+            self.board.set_cell(r, c, 1)
+
+            if connected:
+                candidates.append((r, c))
+
+        return candidates
 
     def generate_valid_source_discs(self):
         """
         Returns every disc the current player may legally pick up for relocation.
-
-        A disc is only surfaced as a valid source if:
-          1. it has a disc
-          2. no token is sitting on it
-          3. it is not the protected last_moved_disc
-          4. it can slide out
-          5. removing it keeps the board connected
-          6. it has at least one legal relocation destination
         """
-        all_tokens = set(map(tuple, self.tokens[1])) | set(map(tuple, self.tokens[2]))
         valid_sources = []
 
-        for r in range(self.board.height()):
-            for c in range(self.board.width()):
-                if not self.board.is_valid_position(r, c):
-                    continue
-
-                if not self.board.has_disc(r, c):
-                    continue
-
-                if (r, c) in all_tokens:
-                    continue
-
-                if (r, c) == self.board.last_moved_disc:
-                    continue
-
-                if not self._can_slide_out(r, c):
-                    continue
-
-                self.board.set_cell(r, c, 0)
-                connected = is_board_connected(self.board)
-                self.board.set_cell(r, c, 1)
-
-                if not connected:
-                    continue
-
-                # NEW: only expose sources that actually have somewhere legal to go
-                if not self.generate_relocation_destinations((r, c)):
-                    continue
-
-                valid_sources.append((r, c))
+        for src in self._candidate_source_discs():
+            if self.generate_relocation_destinations(src):
+                valid_sources.append(src)
 
         return valid_sources
 
@@ -408,11 +358,6 @@ class GameState:
         def are_adjacent(p1, p2):
             return p2 in neighbours(self.board, *p1)
 
-        # --------------------------------------------------
-        # Straight Line
-        # --------------------------------------------------
-
-        # Try each token as potential start of line
         for start in tokens:
             others = [t for t in tokens if t != start]
             p1, p2 = others
@@ -425,22 +370,12 @@ class GameState:
             if expected == p2:
                 return True
 
-        # --------------------------------------------------
-        # Triangle (all mutually adjacent)
-        # --------------------------------------------------
-
         ab = are_adjacent(a, b)
         bc = are_adjacent(b, c)
         ac = are_adjacent(a, c)
 
         if ab and bc and ac:
             return True
-
-        # --------------------------------------------------
-        # Tick
-        # Exactly one node connected to both others,
-        # outer two not connected
-        # --------------------------------------------------
 
         adjacency_counts = []
         for t in tokens:
@@ -479,7 +414,6 @@ class GameState:
 
         return moves
 
-
     def clone(self):
         return copy.deepcopy(self)
 
@@ -488,20 +422,19 @@ class GameState:
 
         token_moves = self.generate_token_moves(player)
 
-        for (token_from, token_to) in token_moves:
+        for token_from, token_to in token_moves:
             sim = self.clone()
-
-            # Critical fix: the simulated state must be set to the player
-            # whose move tree we are generating.
             sim.current_player = player
             sim.awaiting_disc_relocation = False
 
-            # Simulate phase 1
             sim.move_token(token_from, token_to)
 
-            # Explore every legal relocation source after that token move
-            for disc_from in sim.generate_valid_source_discs():
-                for disc_to in sim.generate_relocation_destinations(disc_from):
+            for disc_from in sim._candidate_source_discs():
+                destinations = sim.generate_relocation_destinations(disc_from)
+                if not destinations:
+                    continue
+
+                for disc_to in destinations:
                     full_moves.append({
                         "token_from": token_from,
                         "token_to": token_to,

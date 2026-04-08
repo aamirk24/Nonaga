@@ -4,12 +4,12 @@ import numpy as np
 class Board:
     """
     21x21 hex-grid board.
-    Only the 19 central cells are valid.
+    Only the 19 central cells are initially occupied by discs.
 
     Cell values:
-        -1 = invalid
+        -1 = invalid / unused by the initial hex shape
          1 = disc exists
-         0 = disc removed
+         0 = disc removed / empty
     """
 
     BOARD_SIZE = 21
@@ -21,6 +21,21 @@ class Board:
         self.last_moved_disc = None
 
         self._create_central_hex()
+
+        # Cache all coordinates once for faster move-generation scans.
+        self.all_positions = [
+            (r, c)
+            for r in range(self.BOARD_SIZE)
+            for c in range(self.BOARD_SIZE)
+        ]
+
+        # Cache the structural cells of the initial hex once.
+        self.valid_hex_cells = [
+            (r, c)
+            for r in range(self.BOARD_SIZE)
+            for c in range(self.BOARD_SIZE)
+            if self.grid[r][c] != -1
+        ]
 
     # --------------------------------------------------
     # Create 19-disc central hex
@@ -39,15 +54,12 @@ class Board:
         for row_offset in range(-radius, radius + 1):
             row = cx + row_offset
 
-            # number of discs in this row
             discs_in_row = 5 - abs(row_offset)
-
             start_col = cy - (discs_in_row // 2)
 
             for i in range(discs_in_row):
                 col = start_col + i
-                self.grid[row, col] = 0   # mark as valid hex cell (empty)
-                self.grid[row, col] = 1   # place disc
+                self.grid[row, col] = 1
 
     # --------------------------------------------------
     # Dimensions
@@ -101,6 +113,7 @@ def step_in_direction(row, col, direction_index):
     dr, dc = direction_vectors(row)[direction_index]
     return row + dr, col + dc
 
+
 # --------------------------------------------------
 # Neighbour Logic (Offset Hex)
 # --------------------------------------------------
@@ -149,7 +162,6 @@ def print_hex_board(board, tokens=None):
         tokens = {1: [], 2: []}
     cx = board.CENTER
     for r in range(board.height()):
-        # Indent each row based on distance from center row
         indent = abs(r - cx)
         line = " " * indent
         for c in range(board.width()):
@@ -169,6 +181,5 @@ def print_hex_board(board, tokens=None):
 if __name__ == "__main__":
     b = Board()
     print_hex_board(b)
-    import numpy as np
     print(np.sum(b.grid == 1))
     print(neighbours(b, 10, 11))

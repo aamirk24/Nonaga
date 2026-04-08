@@ -50,6 +50,33 @@
             </div>
         </div>
 
+        <div class="divider"></div>
+
+        <div class="ai-controls">
+            <div class="ai-title">AI Opponent</div>
+
+            <div class="ai-row">
+                <div class="ai-row-text">
+                    <div class="ai-label">Human vs AI</div>
+                    <div class="ai-sub" id="ai-mode-sub">AI plays as Player 2</div>
+                </div>
+
+                <label class="switch">
+                    <input type="checkbox" id="ai-toggle" onchange="toggleAIMode(this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="ai-select-wrap">
+                <label class="ai-label" for="ai-depth">Difficulty</label>
+                <select id="ai-depth" class="ai-select" onchange="updateAIDepth(this.value)">
+                    <option value="1">Easy (1)</option>
+                    <option value="2" selected>Medium (2)</option>
+                    <option value="3">Hard (3)</option>
+                </select>
+            </div>
+        </div>
+
         <div class="spacer"></div>
 
         <button class="btn-reset" onclick="resetGame()">New Game</button>

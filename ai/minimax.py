@@ -1,8 +1,24 @@
 import math
+from time import perf_counter
+
 from ai.heuristics import evaluate_state
+from game.board import neighbours
 
 
 WIN_SCORE = 10000
+
+TT_EXACT = "EXACT"
+TT_LOWER = "LOWER"
+TT_UPPER = "UPPER"
+
+
+class SearchTimeout(Exception):
+    pass
+
+
+def maybe_raise_timeout(deadline):
+    if deadline is not None and perf_counter() >= deadline:
+        raise SearchTimeout()
 
 
 def opponent(player):
@@ -77,33 +93,119 @@ def oddr_to_cube(row, col):
     return x, y, z
 
 
-# Expensive Move Ordering
+def _has_winning_shape(state, tokens):
+    """
+    Cheap win-shape check on a hypothetical token set.
+    Mirrors GameState.check_win logic but works on supplied positions,
+    so we can use it for move ordering without cloning child states.
+    """
+    if len(tokens) != 3:
+        return False
 
-# def move_order_key(node, child, root_player):
-#     """
-#     Ordering priority:
-#       1. immediate winning moves first
-#       2. moves that reduce the current player's pairwise token distance
-#       3. then heuristic score from root player's perspective
-#     """
-#     mover = node.current_player
-#
-#     # Hard priority for immediate wins
-#     if child.game_over and child.winner == mover:
-#         return (2, 0, WIN_SCORE)
-#
-#     before_dist = pairwise_distance_sum_positions(node.tokens[mover])
-#     after_dist = pairwise_distance_sum_positions(child.tokens[mover])
-#
-#     # Positive if this move improved proximity
-#     proximity_improvement = before_dist - after_dist
-#
-#     heuristic_score = evaluate_state(child, root_player)
-#
-#     return (1, proximity_improvement, heuristic_score)
+    a, b, c = tokens
+
+    def are_adjacent(p1, p2):
+        return p2 in neighbours(state.board, *p1)
+
+    # Straight line
+    for start in tokens:
+        others = [t for t in tokens if t != start]
+        p1, p2 = others
+
+        dr = p1[0] - start[0]
+        dc = p1[1] - start[1]
+
+        expected = (p1[0] + dr, p1[1] + dc)
+        if expected == p2:
+            return True
+
+    # Triangle
+    ab = are_adjacent(a, b)
+    bc = are_adjacent(b, c)
+    ac = are_adjacent(a, c)
+    if ab and bc and ac:
+        return True
+
+    # Tick
+    adjacency_counts = []
+    for t in tokens:
+        count = sum(are_adjacent(t, other) for other in tokens if other != t)
+        adjacency_counts.append(count)
+
+    return sorted(adjacency_counts) == [1, 1, 2]
 
 
-def _minimax(node, depth_left, maximising_now, root_player, stats):
+def move_order_key(state, move, root_player):
+    """
+    Cheap static move ordering.
+
+    Priority:
+      1. immediate winning token shapes first
+      2. moves that reduce the mover's pairwise token distance
+      3. disc placements closer to the mover's resulting token cluster
+      4. slight tie-break in favour of the root player
+    """
+    mover = state.current_player
+    tokens_before = list(state.tokens[mover])
+
+    token_from = move["token_from"]
+    token_to = move["token_to"]
+    disc_to = move["disc_to"]
+
+    tokens_after = [t for t in tokens_before if t != token_from]
+    tokens_after.append(token_to)
+
+    winning_now = 1 if _has_winning_shape(state, tokens_after) else 0
+
+    before_dist = pairwise_distance_sum_positions(tokens_before)
+    after_dist = pairwise_distance_sum_positions(tokens_after)
+    proximity_gain = before_dist - after_dist
+
+    disc_bonus = -sum(hex_distance(disc_to, t) for t in tokens_after)
+    root_bonus = 1 if mover == root_player else 0
+
+    return (winning_now, proximity_gain, disc_bonus, root_bonus)
+
+
+def transposition_key(state):
+    """
+    Position cache key.
+
+    Includes current_player and last_moved_disc for correctness. Omitting them
+    can merge positions that look identical on the grid but have different legal
+    continuations because of turn-to-move or protected-disc state.
+    """
+    board_key = tuple(state.board.grid.flatten())
+    p1_key = tuple(sorted(tuple(t) for t in state.tokens[1]))
+    p2_key = tuple(sorted(tuple(t) for t in state.tokens[2]))
+
+    return hash((
+        board_key,
+        p1_key,
+        p2_key,
+        state.current_player,
+        state.board.last_moved_disc,
+        state.awaiting_disc_relocation,
+        state.game_over,
+        state.winner,
+    ))
+
+
+def order_moves(state, legal_moves, root_player, tt_move=None):
+    """
+    Order moves cheaply without constructing child states.
+    Cached best move from TT is searched first if available.
+    """
+    def sort_key(move):
+        tt_bonus = 1 if tt_move is not None and move == tt_move else 0
+        return (tt_bonus,) + move_order_key(state, move, root_player)
+
+    legal_moves.sort(key=sort_key, reverse=True)
+    return legal_moves
+
+
+def _minimax(node, depth_left, maximising_now, root_player, stats, deadline=None):
+    maybe_raise_timeout(deadline)
     stats["nodes_evaluated"] += 1
 
     term = terminal_score(node, root_player)
@@ -123,8 +225,16 @@ def _minimax(node, depth_left, maximising_now, root_player, stats):
         best_move = None
 
         for move in legal_moves:
+            maybe_raise_timeout(deadline)
             child = apply_full_move(node, move)
-            score, _ = _minimax(child, depth_left - 1, False, root_player, stats)
+            score, _ = _minimax(
+                child,
+                depth_left - 1,
+                False,
+                root_player,
+                stats,
+                deadline=deadline
+            )
 
             if score > best_score:
                 best_score = score
@@ -136,8 +246,16 @@ def _minimax(node, depth_left, maximising_now, root_player, stats):
     best_move = None
 
     for move in legal_moves:
+        maybe_raise_timeout(deadline)
         child = apply_full_move(node, move)
-        score, _ = _minimax(child, depth_left - 1, True, root_player, stats)
+        score, _ = _minimax(
+            child,
+            depth_left - 1,
+            True,
+            root_player,
+            stats,
+            deadline=deadline
+        )
 
         if score < best_score:
             best_score = score
@@ -151,7 +269,7 @@ def minimax(state, depth, maximising=True):
     return score, best_move
 
 
-def minimax_with_stats(state, depth, maximising=True):
+def minimax_with_stats(state, depth, maximising=True, deadline=None):
     root_player = get_root_player(state, maximising)
     stats = {"nodes_evaluated": 0}
 
@@ -160,17 +278,19 @@ def minimax_with_stats(state, depth, maximising=True):
         depth,
         maximising,
         root_player,
-        stats
+        stats,
+        deadline=deadline
     )
 
     return score, best_move, stats
 
 
-def _negamax_alphabeta(node, depth_left, alpha, beta, color, root_player, stats):
+def _negamax_alphabeta(node, depth_left, alpha, beta, color, root_player, stats, deadline=None):
     """
     Negamax with alpha-beta pruning.
     Unordered baseline.
     """
+    maybe_raise_timeout(deadline)
     stats["nodes_evaluated"] += 1
 
     term = terminal_score(node, root_player)
@@ -189,6 +309,7 @@ def _negamax_alphabeta(node, depth_left, alpha, beta, color, root_player, stats)
     best_move = None
 
     for move in legal_moves:
+        maybe_raise_timeout(deadline)
         child = apply_full_move(node, move)
 
         child_score, _ = _negamax_alphabeta(
@@ -198,7 +319,8 @@ def _negamax_alphabeta(node, depth_left, alpha, beta, color, root_player, stats)
             -alpha,
             -color,
             root_player,
-            stats
+            stats,
+            deadline=deadline
         )
 
         score = -child_score
@@ -214,13 +336,11 @@ def _negamax_alphabeta(node, depth_left, alpha, beta, color, root_player, stats)
     return best_score, best_move
 
 
-def _negamax_alphabeta_ordered(node, depth_left, alpha, beta, color, root_player, stats):
+def _negamax_alphabeta_ordered(node, depth_left, alpha, beta, color, root_player, stats, deadline=None):
     """
-    Negamax with alpha-beta pruning and move ordering:
-      - winning moves first
-      - then proximity-improving moves
-      - then by heuristic score
+    Negamax with alpha-beta pruning and cheap move ordering.
     """
+    maybe_raise_timeout(deadline)
     stats["nodes_evaluated"] += 1
 
     term = terminal_score(node, root_player)
@@ -235,19 +355,15 @@ def _negamax_alphabeta_ordered(node, depth_left, alpha, beta, color, root_player
     if not legal_moves:
         return color * no_move_score(node, root_player), None
 
-    ordered_children = []
-    for move in legal_moves:
-        child = apply_full_move(node, move)
-        key = move_order_key(node, child, root_player)
-        ordered_children.append((key, move, child))
-
-    # Search strongest-looking moves first
-    ordered_children.sort(key=lambda item: item[0], reverse=True)
+    order_moves(node, legal_moves, root_player)
 
     best_score = -math.inf
     best_move = None
 
-    for _key, move, child in ordered_children:
+    for move in legal_moves:
+        maybe_raise_timeout(deadline)
+        child = apply_full_move(node, move)
+
         child_score, _ = _negamax_alphabeta_ordered(
             child,
             depth_left - 1,
@@ -255,7 +371,8 @@ def _negamax_alphabeta_ordered(node, depth_left, alpha, beta, color, root_player
             -alpha,
             -color,
             root_player,
-            stats
+            stats,
+            deadline=deadline
         )
 
         score = -child_score
@@ -271,12 +388,100 @@ def _negamax_alphabeta_ordered(node, depth_left, alpha, beta, color, root_player
     return best_score, best_move
 
 
+def _negamax_alphabeta_ordered_tt(node, depth_left, alpha, beta, color, root_player, stats, tt, deadline=None):
+    """
+    Negamax with alpha-beta pruning, cheap move ordering, and a transposition table.
+    """
+    maybe_raise_timeout(deadline)
+    stats["nodes_evaluated"] += 1
+
+    key = transposition_key(node)
+    alpha_orig = alpha
+    beta_orig = beta
+    tt_move = None
+
+    entry = tt.get(key)
+    if entry is not None:
+        stats["tt_hits"] += 1
+        tt_move = entry.get("best_move")
+
+        if entry["depth"] >= depth_left:
+            if entry["flag"] == TT_EXACT:
+                return entry["score"], entry.get("best_move")
+            if entry["flag"] == TT_LOWER:
+                alpha = max(alpha, entry["score"])
+            elif entry["flag"] == TT_UPPER:
+                beta = min(beta, entry["score"])
+
+            if alpha >= beta:
+                return entry["score"], entry.get("best_move")
+
+    term = terminal_score(node, root_player)
+    if term is not None:
+        return color * term, None
+
+    if depth_left == 0:
+        return color * evaluate_state(node, root_player), None
+
+    legal_moves = node.generate_full_moves(node.current_player)
+
+    if not legal_moves:
+        return color * no_move_score(node, root_player), None
+
+    order_moves(node, legal_moves, root_player, tt_move=tt_move)
+
+    best_score = -math.inf
+    best_move = None
+
+    for move in legal_moves:
+        maybe_raise_timeout(deadline)
+        child = apply_full_move(node, move)
+
+        child_score, _ = _negamax_alphabeta_ordered_tt(
+            child,
+            depth_left - 1,
+            -beta,
+            -alpha,
+            -color,
+            root_player,
+            stats,
+            tt,
+            deadline=deadline
+        )
+
+        score = -child_score
+
+        if score > best_score:
+            best_score = score
+            best_move = move
+
+        alpha = max(alpha, score)
+        if alpha >= beta:
+            break
+
+    flag = TT_EXACT
+    if best_score <= alpha_orig:
+        flag = TT_UPPER
+    elif best_score >= beta_orig:
+        flag = TT_LOWER
+
+    tt[key] = {
+        "score": best_score,
+        "depth": depth_left,
+        "flag": flag,
+        "best_move": best_move,
+    }
+    stats["tt_stores"] += 1
+
+    return best_score, best_move
+
+
 def alphabeta(state, depth, maximising=True):
     score, best_move, _stats = alphabeta_with_stats(state, depth, maximising)
     return score, best_move
 
 
-def alphabeta_with_stats(state, depth, maximising=True):
+def alphabeta_with_stats(state, depth, maximising=True, deadline=None):
     """
     Alpha-beta negamax without move ordering.
     Returns:
@@ -293,7 +498,8 @@ def alphabeta_with_stats(state, depth, maximising=True):
         math.inf,
         color,
         root_player,
-        stats
+        stats,
+        deadline=deadline
     )
 
     return score, best_move, stats
@@ -304,9 +510,9 @@ def alphabeta_ordered(state, depth, maximising=True):
     return score, best_move
 
 
-def alphabeta_ordered_with_stats(state, depth, maximising=True):
+def alphabeta_ordered_with_stats(state, depth, maximising=True, deadline=None):
     """
-    Alpha-beta negamax with move ordering.
+    Alpha-beta negamax with cheap move ordering.
     Returns:
         (score, best_move, {"nodes_evaluated": ...})
     """
@@ -321,7 +527,143 @@ def alphabeta_ordered_with_stats(state, depth, maximising=True):
         math.inf,
         color,
         root_player,
-        stats
+        stats,
+        deadline=deadline
     )
 
     return score, best_move, stats
+
+
+def alphabeta_ordered_tt(state, depth, maximising=True):
+    score, best_move, _stats = alphabeta_ordered_tt_with_stats(state, depth, maximising)
+    return score, best_move
+
+
+def alphabeta_ordered_tt_with_stats(state, depth, maximising=True, deadline=None, tt=None):
+    """
+    Alpha-beta negamax with cheap move ordering and a transposition table.
+    Returns:
+        (score, best_move, {
+            "nodes_evaluated": ...,
+            "tt_hits": ...,
+            "tt_stores": ...,
+            "tt_size": ...
+        })
+    """
+    root_player = get_root_player(state, maximising)
+    color = 1 if maximising else -1
+    tt = {} if tt is None else tt
+
+    stats = {
+        "nodes_evaluated": 0,
+        "tt_hits": 0,
+        "tt_stores": 0,
+        "tt_size": 0,
+    }
+
+    score, best_move = _negamax_alphabeta_ordered_tt(
+        state,
+        depth,
+        -math.inf,
+        math.inf,
+        color,
+        root_player,
+        stats,
+        tt,
+        deadline=deadline
+    )
+
+    stats["tt_size"] = len(tt)
+    return score, best_move, stats
+
+
+def iterative_deepening(
+    state,
+    time_budget_sec=2.0,
+    maximising=True,
+    max_depth=99,
+    use_ordering=True,
+    use_transposition_table=True
+):
+    """
+    Iterative deepening search with a hard time budget.
+    """
+    start = perf_counter()
+    deadline = start + time_budget_sec
+
+    best_score = None
+    best_move = None
+    deepest_completed_depth = 0
+    total_nodes = 0
+    total_tt_hits = 0
+    total_tt_stores = 0
+    timed_out = False
+
+    shared_tt = {} if use_transposition_table else None
+
+    if use_transposition_table and use_ordering:
+        search_fn = alphabeta_ordered_tt_with_stats
+    elif use_ordering:
+        search_fn = alphabeta_ordered_with_stats
+    else:
+        search_fn = alphabeta_with_stats
+
+    for depth in range(1, max_depth + 1):
+        try:
+            if search_fn is alphabeta_ordered_tt_with_stats:
+                score, move, stats = search_fn(
+                    state,
+                    depth=depth,
+                    maximising=maximising,
+                    deadline=deadline,
+                    tt=shared_tt
+                )
+            else:
+                score, move, stats = search_fn(
+                    state,
+                    depth=depth,
+                    maximising=maximising,
+                    deadline=deadline
+                )
+
+            total_nodes += stats["nodes_evaluated"]
+            total_tt_hits += stats.get("tt_hits", 0)
+            total_tt_stores += stats.get("tt_stores", 0)
+
+            if move is not None:
+                best_score = score
+                best_move = move
+                deepest_completed_depth = depth
+
+            if score is not None and abs(score) >= WIN_SCORE:
+                break
+
+        except SearchTimeout:
+            timed_out = True
+            break
+
+    elapsed_ms = (perf_counter() - start) * 1000
+
+    if best_move is None:
+        legal_moves = state.generate_full_moves(state.current_player)
+        if legal_moves:
+            best_move = legal_moves[0]
+            best_score = 0
+        else:
+            best_move = None
+            best_score = -WIN_SCORE if state.current_player == get_root_player(state, maximising) else WIN_SCORE
+
+    stats = {
+        "nodes_evaluated": total_nodes,
+        "deepest_completed_depth": deepest_completed_depth,
+        "time_ms": elapsed_ms,
+        "timed_out": timed_out,
+        "time_budget_sec": time_budget_sec,
+        "used_ordering": use_ordering,
+        "used_transposition_table": use_transposition_table,
+        "tt_hits": total_tt_hits,
+        "tt_stores": total_tt_stores,
+        "tt_size": len(shared_tt) if shared_tt is not None else 0,
+    }
+
+    return best_score, best_move, stats

@@ -1,6 +1,5 @@
 from game.board import Board, neighbours, direction_vectors, step_in_direction
 from game.connectivity import is_board_connected
-import copy
 
 
 class GameState:
@@ -415,7 +414,34 @@ class GameState:
         return moves
 
     def clone(self):
-        return copy.deepcopy(self)
+        """
+        Fast manual clone for search.
+        Avoids copy.deepcopy(self), which is much slower than copying the
+        few mutable fields we actually need.
+        """
+        new_state = object.__new__(GameState)
+
+        new_board = object.__new__(Board)
+        new_board.grid = self.board.grid.copy()
+        new_board.last_moved_disc = self.board.last_moved_disc
+
+        # Safe to share: these are static cached coordinate lists
+        new_board.all_positions = self.board.all_positions
+        new_board.valid_hex_cells = self.board.valid_hex_cells
+
+        new_state.board = new_board
+
+        new_state.tokens = {
+            1: list(self.tokens[1]),
+            2: list(self.tokens[2]),
+        }
+
+        new_state.current_player = self.current_player
+        new_state.awaiting_disc_relocation = self.awaiting_disc_relocation
+        new_state.game_over = self.game_over
+        new_state.winner = self.winner
+
+        return new_state
 
     def generate_full_moves(self, player):
         full_moves = []

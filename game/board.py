@@ -37,6 +37,15 @@ class Board:
             if self.grid[r][c] != -1
         ]
 
+        # Track currently occupied disc cells explicitly.
+        # This avoids repeatedly scanning the whole board in hot paths.
+        self.occupied_cells = {
+            (r, c)
+            for r in range(self.BOARD_SIZE)
+            for c in range(self.BOARD_SIZE)
+            if self.grid[r][c] == 1
+        }
+
     # --------------------------------------------------
     # Create 19-disc central hex
     # --------------------------------------------------
@@ -87,8 +96,24 @@ class Board:
         return self.grid[row][col]
 
     def set_cell(self, row, col, value):
-        """Directly sets the raw grid value at (row, col). Used by tests and AI simulation."""
+        """
+        Directly sets the raw grid value at (row, col).
+        Used by tests and AI simulation.
+
+        Keeps occupied_cells in sync.
+        """
+        old_value = self.grid[row][col]
+        if old_value == value:
+            return
+
         self.grid[row][col] = value
+
+        if hasattr(self, "occupied_cells"):
+            pos = (row, col)
+            if old_value == 1 and value != 1:
+                self.occupied_cells.discard(pos)
+            elif old_value != 1 and value == 1:
+                self.occupied_cells.add(pos)
 
     def has_disc(self, row, col):
         return self.grid[row][col] == 1
@@ -96,13 +121,13 @@ class Board:
     def remove_disc(self, row, col):
         if not self.is_valid_position(row, col):
             return
-        self.grid[row][col] = 0
+        self.set_cell(row, col, 0)
         self.last_moved_disc = (row, col)
 
     def add_disc(self, row, col):
         if not self.is_valid_position(row, col):
             return
-        self.grid[row][col] = 1
+        self.set_cell(row, col, 1)
         self.last_moved_disc = (row, col)
 
     def clear_last_moved_disc(self):

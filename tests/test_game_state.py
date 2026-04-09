@@ -129,21 +129,22 @@ class TestGameState(unittest.TestCase):
         self.game.tokens[1] = [(10, 10), (10, 11), (10, 12)]
         self.assertTrue(self.game.check_win(1))
 
-    def test_line_win_hardcoded(self):
-        self.game.tokens[1] = [(10, 10), (10, 11), (10, 12)]
-        self.assertTrue(self.game.check_win(1))
-
     def test_triangle_win_hardcoded(self):
-        self.game.tokens[1] = [(10, 11), (9, 11), (9, 12)]
+        # True triangle on odd-r hex geometry:
+        # (10,11) is adjacent to both others, and those two are adjacent too.
+        self.game.tokens[1] = [(10, 11), (9, 11), (10, 12)]
         self.assertTrue(self.game.check_win(1))
-
-    # def test_tick_win_hardcoded(self):
-    #     self.game.tokens[1] = [(10, 11), (9, 11), (10, 12)]
-    #     self.assertTrue(self.game.check_win(1))
 
     def test_tick_win_hardcoded(self):
-        self.game.tokens[1] = [(10, 11), (9, 11), (11, 12)]
+        # True tick on odd-r hex geometry:
+        # center adjacent to both outers, outer two not adjacent.
+        self.game.tokens[1] = [(10, 11), (9, 10), (10, 12)]
         self.assertTrue(self.game.check_win(1))
+
+    def test_false_vertical_arithmetic_progression_is_not_a_win(self):
+        # This used to be misdetected as a line by raw (row,col) arithmetic.
+        self.game.tokens[1] = [(8, 11), (10, 11), (12, 11)]
+        self.assertFalse(self.game.check_win(1))
 
     # --------------------------------------------------
     # Win Check
@@ -186,6 +187,7 @@ class TestGameState(unittest.TestCase):
         for move in moves:
             self.assertIn("disc_from", move)
             self.assertIsInstance(move["disc_from"], tuple)
+
 
 if __name__ == "__main__":
     unittest.main()

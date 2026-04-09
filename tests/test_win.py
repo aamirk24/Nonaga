@@ -23,6 +23,11 @@ class TestWinDetection:
         self.game.tokens[1] = [(10, 10), (10, 11), (10, 12)]
         assert self.game.check_win(1)
 
+    def test_false_vertical_arithmetic_progression_is_not_a_win(self):
+        # Regression test for the old false-positive line bug.
+        self.game.tokens[1] = [(8, 11), (10, 11), (12, 11)]
+        assert not self.game.check_win(1)
+
     # ------------------------------------------------------------------
     # Triangle (all three mutually adjacent)
     # ------------------------------------------------------------------
@@ -32,7 +37,8 @@ class TestWinDetection:
         assert self.game.check_win(1)
 
     def test_triangle_win_hardcoded(self):
-        self.game.tokens[1] = [(10, 11), (9, 11), (9, 12)]
+        # True triangle on odd-r hex geometry.
+        self.game.tokens[1] = [(10, 11), (9, 11), (10, 12)]
         assert self.game.check_win(1)
 
     # ------------------------------------------------------------------
@@ -40,7 +46,8 @@ class TestWinDetection:
     # ------------------------------------------------------------------
 
     def test_tick_win_hardcoded(self):
-        self.game.tokens[1] = [(10, 11), (9, 11), (11, 12)]
+        # True tick on odd-r hex geometry.
+        self.game.tokens[1] = [(10, 11), (9, 10), (10, 12)]
         assert self.game.check_win(1)
 
     def test_tick_win_dynamic(self):
@@ -72,10 +79,7 @@ class TestWinDetection:
         """Two tokens adjacent, third far away — not enough."""
         neigh = neighbours(self.game.board, 10, 10)
         self.game.tokens[1] = [(10, 10), neigh[0], (8, 10)]
-        # Only passes if all 3 form one of the three shapes
         result = self.game.check_win(1)
-        # We can't guarantee this is False without knowing neigh[0] exactly,
-        # but we can verify the function runs without error
         assert isinstance(result, bool)
 
     # ------------------------------------------------------------------

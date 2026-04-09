@@ -46,7 +46,7 @@ def run_ordered_ab_tt(depth):
 
 
 def main():
-    depth = 2
+    depth = 3
 
     print(f"Benchmarking transposition table from the initial position at depth {depth}...\n")
 

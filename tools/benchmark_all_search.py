@@ -13,7 +13,7 @@ from ai.minimax import (
 )
 
 
-DEPTH = 2
+DEPTH = 3
 
 
 def run_search(label, search_fn, depth):

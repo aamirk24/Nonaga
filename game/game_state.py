@@ -1,4 +1,4 @@
-from game.board import Board, neighbours, direction_vectors, step_in_direction
+from game.board import Board, neighbours, step_in_direction
 from game.connectivity import is_board_connected
 
 
@@ -50,6 +50,62 @@ class GameState:
         self.tokens[2] = [corners[1], corners[3], corners[5]]
 
     # --------------------------------------------------
+    # Helpers
+    # --------------------------------------------------
+
+    def _all_tokens_set(self):
+        return set(self.tokens[1]) | set(self.tokens[2])
+
+    def _oddr_to_cube(self, row, col):
+        x = col - (row - (row & 1)) // 2
+        z = row
+        y = -x - z
+        return x, y, z
+
+    def _hex_distance(self, a, b):
+        ax, ay, az = self._oddr_to_cube(a[0], a[1])
+        bx, by, bz = self._oddr_to_cube(b[0], b[1])
+
+        return max(
+            abs(ax - bx),
+            abs(ay - by),
+            abs(az - bz),
+        )
+
+    def _generate_relocation_destinations_after_removal(self, source_pos, all_tokens):
+        """
+        Assumes the source disc has already been removed and the board is
+        still connected. Generates all legal placement destinations.
+        """
+        occupied = self.board.occupied_cells
+        candidate_targets = set()
+
+        # Any legal destination with >= 2 adjacent discs must be adjacent
+        # to at least one currently occupied disc.
+        for r, c in occupied:
+            for nr, nc in neighbours(self.board, r, c):
+                candidate_targets.add((nr, nc))
+
+        candidate_targets.discard(source_pos)
+
+        destinations = []
+        for r, c in sorted(candidate_targets):
+            if (r, c) in occupied:
+                continue
+            if (r, c) in all_tokens:
+                continue
+
+            adjacent_discs = 0
+            for nr, nc in neighbours(self.board, r, c):
+                if (nr, nc) in occupied:
+                    adjacent_discs += 1
+                    if adjacent_discs >= 2:
+                        destinations.append((r, c))
+                        break
+
+        return destinations
+
+    # --------------------------------------------------
     # Turn Handling
     # --------------------------------------------------
 
@@ -65,6 +121,7 @@ class GameState:
             return False
 
         sr, sc = start
+        token_positions = self._all_tokens_set()
 
         for direction_index in range(6):
             r, c = sr, sc
@@ -79,7 +136,7 @@ class GameState:
                 if not self.board.has_disc(r, c):
                     break
 
-                if (r, c) in self.tokens[1] or (r, c) in self.tokens[2]:
+                if (r, c) in token_positions:
                     break
 
                 last_valid = (r, c)
@@ -113,7 +170,8 @@ class GameState:
         if not self.board.has_disc(*to_pos):
             raise Exception("Must move onto an existing disc.")
 
-        if to_pos in self.tokens[1] or to_pos in self.tokens[2]:
+        all_tokens = self._all_tokens_set()
+        if to_pos in all_tokens:
             raise Exception("Position already occupied by another token.")
 
         if not self._is_valid_slide(from_pos, to_pos):
@@ -149,7 +207,7 @@ class GameState:
                 "It is protected for one turn."
             )
 
-        all_tokens = set(map(tuple, self.tokens[1])) | set(map(tuple, self.tokens[2]))
+        all_tokens = self._all_tokens_set()
         if from_pos in all_tokens:
             raise Exception(f"Cannot pick up {from_pos}: a token is sitting on it.")
 
@@ -214,12 +272,13 @@ class GameState:
         if self.board.has_disc(row, col):
             return False
 
-        if pos in self.tokens[1] or pos in self.tokens[2]:
+        if pos in self._all_tokens_set():
             return False
 
         adjacent_discs = 0
+        occupied = self.board.occupied_cells
         for nr, nc in neighbours(self.board, row, col):
-            if self.board.has_disc(nr, nc):
+            if (nr, nc) in occupied:
                 adjacent_discs += 1
 
         return adjacent_discs >= 2
@@ -230,12 +289,11 @@ class GameState:
 
     def generate_relocation_destinations(self, disc_from):
         fr, fc = disc_from
-        all_tokens = set(map(tuple, self.tokens[1])) | set(map(tuple, self.tokens[2]))
-        destinations = []
+        all_tokens = self._all_tokens_set()
 
-        # Important:
-        # Do NOT require awaiting_disc_relocation here.
-        # This function is also used by tests/search as a pure legality generator.
+        # Do not require awaiting_disc_relocation here.
+        # This function is also used by tests and move generation as a
+        # pure legality generator.
         if not self.board.has_disc(fr, fc):
             return []
 
@@ -254,24 +312,10 @@ class GameState:
             self.board.set_cell(fr, fc, 1)
             return []
 
-        for r, c in self.board.all_positions:
-            if (r, c) == (fr, fc):
-                continue
-
-            if self.board.has_disc(r, c):
-                continue
-
-            if (r, c) in all_tokens:
-                continue
-
-            adj = sum(
-                1 for nr, nc in neighbours(self.board, r, c)
-                if self.board.has_disc(nr, nc)
-            )
-            if adj < 2:
-                continue
-
-            destinations.append((r, c))
+        destinations = self._generate_relocation_destinations_after_removal(
+            disc_from,
+            all_tokens
+        )
 
         self.board.set_cell(fr, fc, 1)
         return destinations
@@ -283,16 +327,15 @@ class GameState:
     def _candidate_source_discs(self):
         """
         Source discs that satisfy all structural legality checks except
-        'has at least one destination'. This avoids recomputing destination
-        lists twice inside generate_full_moves().
+        'has at least one destination'.
+
+        Uses occupied_cells rather than valid_hex_cells so any relocated
+        disc can still become a legal future source.
         """
-        all_tokens = set(map(tuple, self.tokens[1])) | set(map(tuple, self.tokens[2]))
+        all_tokens = self._all_tokens_set()
         candidates = []
 
-        for r, c in self.board.valid_hex_cells:
-            if not self.board.has_disc(r, c):
-                continue
-
+        for r, c in sorted(self.board.occupied_cells):
             if (r, c) in all_tokens:
                 continue
 
@@ -313,13 +356,35 @@ class GameState:
 
     def generate_valid_source_discs(self):
         """
-        Returns every disc the current player may legally pick up for relocation.
+        Returns every disc that may legally be picked up for relocation.
+        Merges source legality and destination-existence checks in one pass
+        to avoid duplicate work.
         """
+        all_tokens = self._all_tokens_set()
         valid_sources = []
 
-        for src in self._candidate_source_discs():
-            if self.generate_relocation_destinations(src):
-                valid_sources.append(src)
+        for r, c in sorted(self.board.occupied_cells):
+            if (r, c) in all_tokens:
+                continue
+
+            if (r, c) == self.board.last_moved_disc:
+                continue
+
+            if not self._can_slide_out(r, c):
+                continue
+
+            self.board.set_cell(r, c, 0)
+            connected = is_board_connected(self.board)
+
+            if connected:
+                destinations = self._generate_relocation_destinations_after_removal(
+                    (r, c),
+                    all_tokens
+                )
+                if destinations:
+                    valid_sources.append((r, c))
+
+            self.board.set_cell(r, c, 1)
 
         return valid_sources
 
@@ -328,33 +393,14 @@ class GameState:
         A disc can slide out only if it has at least two CONSECUTIVE
         empty neighbours (checked circularly around the hex ring).
         """
+        occupied = self.board.occupied_cells
         neigh = neighbours(self.board, row, col)
-        empty = [not self.board.has_disc(nr, nc) for nr, nc in neigh]
+        empty = [(nr, nc) not in occupied for nr, nc in neigh]
         n = len(empty)
         for i in range(n):
             if empty[i] and empty[(i + 1) % n]:
                 return True
         return False
-
-    # --------------------------------------------------
-    # Win Helpers
-    # --------------------------------------------------
-
-    def _oddr_to_cube(self, row, col):
-        x = col - (row - (row & 1)) // 2
-        z = row
-        y = -x - z
-        return x, y, z
-
-    def _hex_distance(self, a, b):
-        ax, ay, az = self._oddr_to_cube(a[0], a[1])
-        bx, by, bz = self._oddr_to_cube(b[0], b[1])
-
-        return max(
-            abs(ax - bx),
-            abs(ay - by),
-            abs(az - bz),
-        )
 
     # --------------------------------------------------
     # Win Check
@@ -366,9 +412,6 @@ class GameState:
         - Straight Line
         - Triangle
         - Tick
-
-        This preserves the original working line/triangle logic and adds
-        support for the extra staggered tick shape required by the tests.
         """
 
         tokens = self.tokens[player]
@@ -393,7 +436,7 @@ class GameState:
             if expected == p2:
                 return True
 
-        # Fully-adjacent triangle
+        # Triangle
         ab = are_adjacent(a, b)
         bc = are_adjacent(b, c)
         ac = are_adjacent(a, c)
@@ -401,7 +444,7 @@ class GameState:
         if ab and bc and ac:
             return True
 
-        # Existing adjacency-based "tick"/bent win
+        # Tick / bent shape recognised by adjacency profile
         adjacency_counts = []
         for t in tokens:
             count = sum(are_adjacent(t, other) for other in tokens if other != t)
@@ -410,7 +453,7 @@ class GameState:
         if sorted(adjacency_counts) == [1, 1, 2]:
             return True
 
-        # Extra staggered tick pattern used by the hardcoded test
+        # Extra staggered hardcoded tick shape required by tests
         distances = sorted([
             self._hex_distance(a, b),
             self._hex_distance(a, c),
@@ -424,6 +467,7 @@ class GameState:
 
     def generate_token_moves(self, player):
         moves = []
+        token_positions = self._all_tokens_set()
 
         for (row, col) in self.tokens[player]:
             for direction_index in range(6):
@@ -439,7 +483,7 @@ class GameState:
                     if not self.board.has_disc(r, c):
                         break
 
-                    if (r, c) in self.tokens[1] or (r, c) in self.tokens[2]:
+                    if (r, c) in token_positions:
                         break
 
                     last_valid = (r, c)
@@ -452,8 +496,6 @@ class GameState:
     def clone(self):
         """
         Fast manual clone for search.
-        Avoids copy.deepcopy(self), which is much slower than copying the
-        few mutable fields we actually need.
         """
         new_state = object.__new__(GameState)
 
@@ -461,9 +503,13 @@ class GameState:
         new_board.grid = self.board.grid.copy()
         new_board.last_moved_disc = self.board.last_moved_disc
 
-        # Safe to share: these are static cached coordinate lists
+        # Safe to share: these do not change after Board construction.
         new_board.all_positions = self.board.all_positions
         new_board.valid_hex_cells = self.board.valid_hex_cells
+        new_board.neighbour_map = self.board.neighbour_map
+
+        # Must copy: this changes as discs move.
+        new_board.occupied_cells = set(self.board.occupied_cells)
 
         new_state.board = new_board
 
@@ -488,21 +534,37 @@ class GameState:
             sim = self.clone()
             sim.current_player = player
             sim.awaiting_disc_relocation = False
-
             sim.move_token(token_from, token_to)
 
-            for disc_from in sim._candidate_source_discs():
-                destinations = sim.generate_relocation_destinations(disc_from)
-                if not destinations:
+            all_tokens = sim._all_tokens_set()
+
+            for disc_from in sorted(sim.board.occupied_cells):
+                if disc_from in all_tokens:
                     continue
 
-                for disc_to in destinations:
-                    full_moves.append({
-                        "token_from": token_from,
-                        "token_to": token_to,
-                        "disc_from": disc_from,
-                        "disc_to": disc_to
-                    })
+                if disc_from == sim.board.last_moved_disc:
+                    continue
+
+                if not sim._can_slide_out(*disc_from):
+                    continue
+
+                sim.board.set_cell(*disc_from, 0)
+                connected = is_board_connected(sim.board)
+
+                if connected:
+                    destinations = sim._generate_relocation_destinations_after_removal(
+                        disc_from,
+                        all_tokens
+                    )
+                    for disc_to in destinations:
+                        full_moves.append({
+                            "token_from": token_from,
+                            "token_to": token_to,
+                            "disc_from": disc_from,
+                            "disc_to": disc_to
+                        })
+
+                sim.board.set_cell(*disc_from, 1)
 
         return full_moves
 

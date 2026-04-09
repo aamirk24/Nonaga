@@ -22,7 +22,7 @@ class Board:
 
         self._create_central_hex()
 
-        # Cache all coordinates once for faster move-generation scans.
+        # Cache all coordinates once.
         self.all_positions = [
             (r, c)
             for r in range(self.BOARD_SIZE)
@@ -37,13 +37,26 @@ class Board:
             if self.grid[r][c] != -1
         ]
 
-        # Track currently occupied disc cells explicitly.
-        # This avoids repeatedly scanning the whole board in hot paths.
+        # Track all currently occupied disc cells.
         self.occupied_cells = {
             (r, c)
             for r in range(self.BOARD_SIZE)
             for c in range(self.BOARD_SIZE)
             if self.grid[r][c] == 1
+        }
+
+        # Cache neighbours for every in-bounds coordinate once.
+        self.neighbour_map = {
+            (r, c): tuple(
+                (nr, nc)
+                for nr, nc in (
+                    step_in_direction(r, c, i)
+                    for i in range(6)
+                )
+                if 0 <= nr < self.BOARD_SIZE and 0 <= nc < self.BOARD_SIZE
+            )
+            for r in range(self.BOARD_SIZE)
+            for c in range(self.BOARD_SIZE)
         }
 
     # --------------------------------------------------
@@ -98,8 +111,6 @@ class Board:
     def set_cell(self, row, col, value):
         """
         Directly sets the raw grid value at (row, col).
-        Used by tests and AI simulation.
-
         Keeps occupied_cells in sync.
         """
         old_value = self.grid[row][col]
@@ -108,12 +119,11 @@ class Board:
 
         self.grid[row][col] = value
 
-        if hasattr(self, "occupied_cells"):
-            pos = (row, col)
-            if old_value == 1 and value != 1:
-                self.occupied_cells.discard(pos)
-            elif old_value != 1 and value == 1:
-                self.occupied_cells.add(pos)
+        pos = (row, col)
+        if old_value == 1 and value != 1:
+            self.occupied_cells.discard(pos)
+        elif old_value != 1 and value == 1:
+            self.occupied_cells.add(pos)
 
     def has_disc(self, row, col):
         return self.grid[row][col] == 1
@@ -144,12 +154,15 @@ def step_in_direction(row, col, direction_index):
 # --------------------------------------------------
 
 def neighbours(board, row, col):
+    if hasattr(board, "neighbour_map"):
+        return board.neighbour_map[(row, col)]
+
     result = []
     for i in range(6):
         r, c = step_in_direction(row, col, i)
         if board.is_valid_position(r, c):
             result.append((r, c))
-    return result
+    return tuple(result)
 
 
 # --------------------------------------------------

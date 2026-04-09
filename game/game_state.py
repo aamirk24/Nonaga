@@ -418,25 +418,24 @@ class GameState:
         if len(tokens) != 3:
             return False
 
+        token_set = set(tokens)
         a, b, c = tokens
 
         def are_adjacent(p1, p2):
             return p2 in neighbours(self.board, *p1)
 
-        # Straight line
+        # Straight line:
+        # must be 3 consecutive hexes in one of the 6 actual hex directions
         for start in tokens:
-            others = [t for t in tokens if t != start]
-            p1, p2 = others
+            for direction_index in range(6):
+                p1 = step_in_direction(start[0], start[1], direction_index)
+                p2 = step_in_direction(p1[0], p1[1], direction_index)
 
-            dr = p1[0] - start[0]
-            dc = p1[1] - start[1]
+                if p1 in token_set and p2 in token_set:
+                    return True
 
-            expected = (p1[0] + dr, p1[1] + dc)
-
-            if expected == p2:
-                return True
-
-        # Triangle
+        # Triangle:
+        # all three mutually adjacent
         ab = are_adjacent(a, b)
         bc = are_adjacent(b, c)
         ac = are_adjacent(a, c)
@@ -444,23 +443,14 @@ class GameState:
         if ab and bc and ac:
             return True
 
-        # Tick / bent shape recognised by adjacency profile
+        # Tick:
+        # one centre token adjacent to both others, outer two not adjacent
         adjacency_counts = []
         for t in tokens:
             count = sum(are_adjacent(t, other) for other in tokens if other != t)
             adjacency_counts.append(count)
 
         if sorted(adjacency_counts) == [1, 1, 2]:
-            return True
-
-        # Extra staggered hardcoded tick shape required by tests
-        distances = sorted([
-            self._hex_distance(a, b),
-            self._hex_distance(a, c),
-            self._hex_distance(b, c),
-        ])
-
-        if distances == [1, 2, 2]:
             return True
 
         return False

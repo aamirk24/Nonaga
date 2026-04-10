@@ -2,7 +2,7 @@ import math
 from time import perf_counter
 
 from ai.heuristics import evaluate_state
-from game.board import neighbours
+from game.board import neighbours, step_in_direction
 
 
 WIN_SCORE = 10000
@@ -10,6 +10,45 @@ WIN_SCORE = 10000
 TT_EXACT = "EXACT"
 TT_LOWER = "LOWER"
 TT_UPPER = "UPPER"
+
+# --------------------------------------------------
+# Search-mode configuration
+# --------------------------------------------------
+
+USE_PRUNED_SEARCH = False
+PRUNED_MAX_RELOCS = 5
+
+
+def configure_search(use_pruned_search=None, pruned_max_relocs=None):
+    """
+    Configure whether search should use approximate relocation pruning.
+
+    This affects SEARCH ONLY.
+    Exact engine/UI/test logic should continue using generate_full_moves().
+    """
+    global USE_PRUNED_SEARCH, PRUNED_MAX_RELOCS
+
+    if use_pruned_search is not None:
+        USE_PRUNED_SEARCH = use_pruned_search
+
+    if pruned_max_relocs is not None:
+        PRUNED_MAX_RELOCS = pruned_max_relocs
+
+
+def generate_search_moves(node):
+    """
+    Search-only move generation.
+
+    Exact rules/UI should still use generate_full_moves().
+    Search can optionally use the pruned generator.
+    """
+    if USE_PRUNED_SEARCH:
+        return node.generate_full_moves_pruned(
+            node.current_player,
+            max_relocs=PRUNED_MAX_RELOCS
+        )
+
+    return node.generate_full_moves(node.current_player)
 
 
 class SearchTimeout(Exception):
@@ -54,7 +93,7 @@ def terminal_score(state, root_player):
 
 def no_move_score(state, root_player):
     """
-    Fallback score if a side has no legal full moves.
+    Fallback score if a side has no legal search moves.
     """
     if state.current_player == root_player:
         return -WIN_SCORE
@@ -96,28 +135,26 @@ def oddr_to_cube(row, col):
 def _has_winning_shape(state, tokens):
     """
     Cheap win-shape check on a hypothetical token set.
-    Mirrors GameState.check_win logic but works on supplied positions,
-    so we can use it for move ordering without cloning child states.
+    Mirrors the corrected GameState.check_win geometry closely enough
+    for move ordering.
     """
     if len(tokens) != 3:
         return False
 
+    token_set = set(tokens)
     a, b, c = tokens
 
     def are_adjacent(p1, p2):
         return p2 in neighbours(state.board, *p1)
 
-    # Straight line
+    # Straight line on actual hex directions
     for start in tokens:
-        others = [t for t in tokens if t != start]
-        p1, p2 = others
+        for direction_index in range(6):
+            p1 = step_in_direction(start[0], start[1], direction_index)
+            p2 = step_in_direction(p1[0], p1[1], direction_index)
 
-        dr = p1[0] - start[0]
-        dc = p1[1] - start[1]
-
-        expected = (p1[0] + dr, p1[1] + dc)
-        if expected == p2:
-            return True
+            if p1 in token_set and p2 in token_set:
+                return True
 
     # Triangle
     ab = are_adjacent(a, b)
@@ -215,7 +252,7 @@ def _minimax(node, depth_left, maximising_now, root_player, stats, deadline=None
     if depth_left == 0:
         return evaluate_state(node, root_player), None
 
-    legal_moves = node.generate_full_moves(node.current_player)
+    legal_moves = generate_search_moves(node)
 
     if not legal_moves:
         return no_move_score(node, root_player), None
@@ -300,7 +337,7 @@ def _negamax_alphabeta(node, depth_left, alpha, beta, color, root_player, stats,
     if depth_left == 0:
         return color * evaluate_state(node, root_player), None
 
-    legal_moves = node.generate_full_moves(node.current_player)
+    legal_moves = generate_search_moves(node)
 
     if not legal_moves:
         return color * no_move_score(node, root_player), None
@@ -350,7 +387,7 @@ def _negamax_alphabeta_ordered(node, depth_left, alpha, beta, color, root_player
     if depth_left == 0:
         return color * evaluate_state(node, root_player), None
 
-    legal_moves = node.generate_full_moves(node.current_player)
+    legal_moves = generate_search_moves(node)
 
     if not legal_moves:
         return color * no_move_score(node, root_player), None
@@ -423,7 +460,7 @@ def _negamax_alphabeta_ordered_tt(node, depth_left, alpha, beta, color, root_pla
     if depth_left == 0:
         return color * evaluate_state(node, root_player), None
 
-    legal_moves = node.generate_full_moves(node.current_player)
+    legal_moves = generate_search_moves(node)
 
     if not legal_moves:
         return color * no_move_score(node, root_player), None
@@ -645,7 +682,7 @@ def iterative_deepening(
     elapsed_ms = (perf_counter() - start) * 1000
 
     if best_move is None:
-        legal_moves = state.generate_full_moves(state.current_player)
+        legal_moves = generate_search_moves(state)
         if legal_moves:
             best_move = legal_moves[0]
             best_score = 0
@@ -661,6 +698,8 @@ def iterative_deepening(
         "time_budget_sec": time_budget_sec,
         "used_ordering": use_ordering,
         "used_transposition_table": use_transposition_table,
+        "used_pruned_search": USE_PRUNED_SEARCH,
+        "pruned_max_relocs": PRUNED_MAX_RELOCS,
         "tt_hits": total_tt_hits,
         "tt_stores": total_tt_stores,
         "tt_size": len(shared_tt) if shared_tt is not None else 0,

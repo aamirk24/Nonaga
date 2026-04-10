@@ -3,8 +3,16 @@ from game.board import neighbours
 
 
 WIN_SCORE = 10000
-ADJACENCY_BONUS = 5  # H2 bonus per adjacent own pair
-ACTIVE_HEURISTIC = "H2"  # change to "H1" if you want to benchmark baseline again
+
+# H2 / H3 settings
+ADJACENCY_BONUS = 5
+OPPONENT_THREAT_PENALTY = 500
+
+# H1 tie-break / gradient settings
+H1_ADJ_TIEBREAK = 0.4
+H1_NEAR_WIN_WEIGHT = 0.2
+
+ACTIVE_HEURISTIC = "H1"  # options: H1, H2, H3
 
 
 def evaluate_state(state, root_player):
@@ -13,25 +21,29 @@ def evaluate_state(state, root_player):
     """
     if ACTIVE_HEURISTIC == "H1":
         return evaluate_state_h1(state, root_player)
-
-    return evaluate_state_h2(state, root_player)
+    if ACTIVE_HEURISTIC == "H2":
+        return evaluate_state_h2(state, root_player)
+    return evaluate_state_h3(state, root_player)
 
 
 def evaluate_state_h1(state, root_player):
     """
-    H1 baseline heuristic.
+    H1 baseline heuristic (updated with richer float scoring).
 
-    Score from the root player's perspective:
-      - immediate win  => +10000
-      - immediate loss => -10000
-      - otherwise      => opponent pairwise distance sum - own pairwise distance sum
+    Base idea:
+      - keep your tokens close together
+      - keep opponent tokens spread out
 
-    Lower pairwise distance between your own 3 tokens is better.
-    So a higher final score is better for root_player.
+    Added low-cost float tie-breakers:
+      - small bonus for adjacent own token pairs
+      - small penalty for adjacent opponent token pairs
+      - small near-win gradient based on adjacency count
+
+    This gives alpha-beta more score differentiation without changing
+    the overall role of H1 as the base heuristic.
     """
     opponent = 2 if root_player == 1 else 1
 
-    # Terminal / winning-position check first
     if state.game_over:
         if state.winner == root_player:
             return WIN_SCORE
@@ -45,50 +57,95 @@ def evaluate_state_h1(state, root_player):
     if state.check_win(opponent):
         return -WIN_SCORE
 
-    own_dist = pairwise_distance_sum(state.tokens[root_player])
-    opp_dist = pairwise_distance_sum(state.tokens[opponent])
+    own_tokens = state.tokens[root_player]
+    opp_tokens = state.tokens[opponent]
 
-    # Lower own distance is better, higher opponent distance is better
-    return opp_dist - own_dist
+    own_dist = pairwise_distance_sum(own_tokens)
+    opp_dist = pairwise_distance_sum(opp_tokens)
+
+    # Original H1 component
+    base_score = opp_dist - own_dist
+
+    # Small float tie-breaker: adjacent pairs
+    own_adj = pairwise_adjacency_count(state, own_tokens)
+    opp_adj = pairwise_adjacency_count(state, opp_tokens)
+    adjacency_tiebreak = H1_ADJ_TIEBREAK * (own_adj - opp_adj)
+
+    # Small float gradient toward locally connected shapes
+    own_near = near_win_score(state, own_tokens)
+    opp_near = near_win_score(state, opp_tokens)
+    near_win_tiebreak = H1_NEAR_WIN_WEIGHT * (own_near - opp_near)
+
+    return base_score + adjacency_tiebreak + near_win_tiebreak
 
 
 def evaluate_state_h2(state, root_player):
     """
-    H2 heuristic.
+    H2:
+    H1 + stronger adjacency bonus.
 
-    Extends H1 by adding:
-      + ADJACENCY_BONUS for each adjacent own token pair
-      - ADJACENCY_BONUS for each adjacent opponent token pair
-
-    This rewards keeping tokens together, which supports all three win shapes:
-    line, triangle, and tick.
+    H1 already has a small adjacency-based tie-break.
+    H2 extends it with a much larger explicit adjacency reward.
     """
     opponent = 2 if root_player == 1 else 1
 
-    # Terminal / winning-position check first
-    if state.game_over:
-        if state.winner == root_player:
-            return WIN_SCORE
-        if state.winner == opponent:
-            return -WIN_SCORE
-        return 0
+    base_score = evaluate_state_h1(state, root_player)
 
-    # Safety check in case a winning shape exists but game_over was not set yet
-    if state.check_win(root_player):
-        return WIN_SCORE
-    if state.check_win(opponent):
-        return -WIN_SCORE
-
-    own_dist = pairwise_distance_sum(state.tokens[root_player])
-    opp_dist = pairwise_distance_sum(state.tokens[opponent])
+    # If H1 already returned terminal values, preserve them
+    if base_score >= WIN_SCORE or base_score <= -WIN_SCORE:
+        return base_score
 
     own_adj = pairwise_adjacency_count(state, state.tokens[root_player])
     opp_adj = pairwise_adjacency_count(state, state.tokens[opponent])
 
-    distance_score = opp_dist - own_dist
     adjacency_score = ADJACENCY_BONUS * (own_adj - opp_adj)
 
-    return distance_score + adjacency_score
+    return base_score + adjacency_score
+
+
+def evaluate_state_h3(state, root_player):
+    """
+    H3:
+    H2 + opponent threat detection.
+
+    Extends H2 by checking whether the opponent can win in one legal token move.
+    If so, applies a large penalty to encourage defensive play.
+    """
+    opponent = 2 if root_player == 1 else 1
+
+    base_score = evaluate_state_h2(state, root_player)
+
+    # Preserve terminal scores
+    if base_score >= WIN_SCORE or base_score <= -WIN_SCORE:
+        return base_score
+
+    if opponent_has_immediate_token_win(state, opponent):
+        base_score -= OPPONENT_THREAT_PENALTY
+
+    return base_score
+
+
+def opponent_has_immediate_token_win(state, opponent_player):
+    """
+    Returns True if opponent_player can create a winning token shape
+    in exactly one legal token move.
+    """
+    token_moves = state.generate_token_moves(opponent_player)
+
+    for token_from, token_to in token_moves:
+        sim = state.clone()
+        sim.current_player = opponent_player
+        sim.awaiting_disc_relocation = False
+
+        try:
+            sim.move_token(token_from, token_to)
+        except Exception:
+            continue
+
+        if sim.check_win(opponent_player):
+            return True
+
+    return False
 
 
 def pairwise_distance_sum(tokens):
@@ -111,6 +168,16 @@ def pairwise_adjacency_count(state, tokens):
         if b in neighbours(state.board, *a):
             count += 1
     return count
+
+
+def near_win_score(state, tokens):
+    """
+    Cheap gradient toward connected winning shapes.
+
+    Returns a float based on how many of the three unordered pairs
+    are already adjacent.
+    """
+    return pairwise_adjacency_count(state, tokens) * 0.5
 
 
 def hex_distance(a, b):

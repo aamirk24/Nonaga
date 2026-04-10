@@ -558,6 +558,85 @@ class GameState:
 
         return full_moves
 
+    def _relocation_score(self, disc_from, disc_to, token_to, player):
+        """
+        Heuristic score for pruning relocation choices.
+
+        Higher score = more strategically useful relocation.
+        This is ONLY for search pruning order, not legality.
+
+        Rewards:
+        - placing the relocated disc near your new token cluster
+        - removing a disc that was near the opponent's tokens
+        """
+        opp = 2 if player == 1 else 1
+
+        own_tokens = list(self.tokens[player])
+        opp_tokens = list(self.tokens[opp])
+
+        own_support_gain = sum(
+            1 for t in own_tokens
+            if disc_to in neighbours(self.board, *t)
+        )
+
+        opp_support_loss = sum(
+            1 for t in opp_tokens
+            if disc_from in neighbours(self.board, *t)
+        )
+
+        # Stronger weight on helping your own cluster,
+        # lighter weight on disrupting the opponent.
+        return 10 * own_support_gain + 4 * opp_support_loss
+
+    def generate_full_moves_pruned(self, player, max_relocs=5):
+        """
+        Approximate search move generator.
+
+        For each legal token move, generate all legal relocation pairs,
+        score them heuristically, and keep only the top max_relocs.
+
+        This is for SEARCH ONLY.
+        It must not replace the exact move generator used for rule validation,
+        UI legality display, or correctness tests.
+        """
+        full_moves = []
+
+        token_moves = self.generate_token_moves(player)
+
+        for token_from, token_to in token_moves:
+            sim = self.clone()
+            sim.current_player = player
+            sim.awaiting_disc_relocation = False
+            sim.move_token(token_from, token_to)
+
+            scored_relocations = []
+
+            for disc_from in sim._candidate_source_discs():
+                destinations = sim.generate_relocation_destinations(disc_from)
+                if not destinations:
+                    continue
+
+                for disc_to in destinations:
+                    score = sim._relocation_score(
+                        disc_from=disc_from,
+                        disc_to=disc_to,
+                        token_to=token_to,
+                        player=player
+                    )
+                    scored_relocations.append((score, disc_from, disc_to))
+
+            scored_relocations.sort(reverse=True)
+
+            for _, disc_from, disc_to in scored_relocations[:max_relocs]:
+                full_moves.append({
+                    "token_from": token_from,
+                    "token_to": token_to,
+                    "disc_from": disc_from,
+                    "disc_to": disc_to,
+                })
+
+        return full_moves
+
     def to_dict(self):
         return {
             "tokens": self.tokens,

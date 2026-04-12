@@ -1,0 +1,7 @@
+position_label,setup_plies,root_player,root_legal_full_moves,method,time_budget_sec,actual_time_ms,deepest_completed_depth,nodes_evaluated,score,best_move,timed_out
+Setup 0,0,1,570,Alpha-beta ordered (depth 2),,41291.633625049144,2,1543,0,"J9->K12, disc J9->M12",False
+Setup 0,0,1,570,Iterative deepening (AB ordered),2.0,2000.9095831774175,1,571,4,"J9->K12, disc J9->M12",True
+Setup 2,2,1,536,Alpha-beta ordered (depth 2),,37441.43124995753,2,1782,0,"M11->L12, disc K13->M13",False
+Setup 2,2,1,536,Iterative deepening (AB ordered),2.0,2036.7876663804054,1,537,2,"M11->L12, disc I10->M13",True
+Setup 3,3,2,353,Alpha-beta ordered (depth 2),,16190.1227501221,2,654,10000,"L13->K13, disc J10->I10",False
+Setup 3,3,2,353,Iterative deepening (AB ordered),2.0,725.5875421687961,1,354,10000,"L13->K13, disc J10->I10",False

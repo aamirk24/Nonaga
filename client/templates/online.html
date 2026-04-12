@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Nonaga — Online</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="online-page">
+
+<div class="grain"></div>
+
+<!-- ══ LOBBY (shown before game starts) ════════════════════════ -->
+<div id="lobby">
+
+    <div class="lobby-wrap">
+
+        <div class="lobby-brand">
+            <a href="/" class="back-link" style="display:block; text-align:center; margin-bottom:12px;">← Menu</a>
+            <h1 class="menu-logo">Nonaga</h1>
+            <p class="menu-tagline">Online Multiplayer</p>
+        </div>
+
+        <!-- Create room -->
+        <div class="lobby-panel">
+            <h2 class="lobby-panel-title">Create a Room</h2>
+            <p class="lobby-panel-desc">Share the 4-digit code with your opponent.</p>
+            <button class="lobby-btn lobby-btn--primary" id="create-room-btn" onclick="createRoom()">Create Room</button>
+
+            <div class="lobby-waiting" id="lobby-waiting" style="display:none;">
+                <div class="room-code-display">
+                    <span class="room-code-label">Room Code</span>
+                    <span class="room-code-value" id="room-code-display">—</span>
+                </div>
+                <div class="lobby-status-text" id="lobby-status">Waiting for your opponent…</div>
+                <div class="lobby-spinner"></div>
+                <button class="lobby-btn lobby-btn--secondary" type="button" onclick="leaveRoom()">Close Room</button>
+            </div>
+        </div>
+
+        <div class="lobby-divider"><span>or</span></div>
+
+        <!-- Join room -->
+        <div class="lobby-panel">
+            <h2 class="lobby-panel-title">Join a Room</h2>
+            <p class="lobby-panel-desc">Enter the code your opponent shared.</p>
+            <div class="lobby-input-row">
+                <input
+                    type="text"
+                    id="join-code-input"
+                    class="lobby-input"
+                    placeholder="0000"
+                    maxlength="4"
+                    pattern="[0-9]{4}"
+                    inputmode="numeric"
+                    onkeydown="if(event.key==='Enter') joinRoom()"
+                >
+                <button class="lobby-btn lobby-btn--secondary" id="join-room-btn" onclick="joinRoom()">Join</button>
+            </div>
+            <div class="lobby-error" id="lobby-error"></div>
+            <div class="lobby-info" id="lobby-info"></div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ══ GAME (shown once both players have joined) ═══════════════ -->
+<div id="game-screen" class="app" style="display:none;">
+
+    <!-- LEFT PANEL -->
+    <aside class="panel panel-left">
+        <div class="brand">
+            <h1 class="logo">Nonaga</h1>
+            <p class="logo-sub">Online · Room <span id="room-code-ingame">—</span></p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="status-block">
+            <div class="player-indicator" id="player-indicator">
+                <div class="pip pip-1" id="pip-1"></div>
+                <span id="player-label">Waiting…</span>
+                <div class="pip pip-2" id="pip-2"></div>
+            </div>
+            <div class="phase-badge" id="phase-badge">Waiting…</div>
+        </div>
+
+        <div class="online-you-badge" id="online-you-badge"></div>
+
+        <div class="divider"></div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot" style="border-color:#10B981; box-shadow:0 0 6px #10B98166;"></span>
+                <span>Token destinations</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="border-color:#F59E0B; box-shadow:0 0 6px #F59E0B66;"></span>
+                <span>Disc sources</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="border-color:#A78BFA; box-shadow:0 0 6px #A78BFA66;"></span>
+                <span>Disc destinations</span>
+            </div>
+        </div>
+
+        <div class="spacer"></div>
+
+        <div class="online-notify" id="online-notify" style="display:none;"></div>
+
+        <div class="online-action-row">
+            <button class="btn-reset" onclick="onlineResetGame()">New Game</button>
+            <button class="btn-leave-room" onclick="leaveRoom()">Leave Room</button>
+        </div>
+    </aside>
+
+    <!-- BOARD -->
+    <main class="board-wrap">
+        <canvas id="board" width="560" height="560"></canvas>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="panel panel-right">
+        <h2 class="log-title">Move Log</h2>
+        <div class="divider"></div>
+        <ol id="move-log" class="move-log"></ol>
+        <div class="log-empty" id="log-empty">No moves yet</div>
+    </aside>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/online.js') }}"></script>
+
+</body>
+</html>

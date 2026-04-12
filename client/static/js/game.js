@@ -58,6 +58,37 @@ function containsPos(arr, pos) {
     return arr.some(p => p[0] === pos[0] && p[1] === pos[1]);
 }
 
+function getTokenDestinationsFor(pos) {
+    return legalTokenMoves
+        .filter(m => samePos(m.from, pos))
+        .map(m => m.to);
+}
+
+function reselectToken(pos) {
+    tokenFrom = pos;
+    tokenTo = null;
+    selected = pos;
+
+    legalDestinations = getTokenDestinationsFor(pos);
+    legalDiscSources = [];
+    legalDiscDestinations = [];
+
+    phase = "select_destination";
+    draw();
+}
+
+async function requestDiscDestinationsFor(pos) {
+    discFrom = pos;
+    selected = pos;
+
+    const ok = await fetchLegalDiscDestinations(discFrom);
+    if (!ok) return false;
+
+    phase = "select_disc_destination";
+    draw();
+    return true;
+}
+
 function resetTurnState() {
     phase = "select_token";
     selected = null;
@@ -368,8 +399,6 @@ function draw() {
         for (let c = 0; c < board[r].length; c++) {
             const cellValue = board[r][c];
 
-            // Dead cells (-1) are skipped UNLESS they are a legal disc destination.
-            // Relocation targets outside the initial hex have value -1 but must be shown.
             const isDiscDest = containsPos(legalDiscDestinations, [r, c]);
             if (cellValue === -1 && !isDiscDest) continue;
 
@@ -377,7 +406,6 @@ function draw() {
             const cx = pos.x;
             const cy = pos.y;
 
-            // For -1 cells that are valid destinations, render a ghost empty slot
             if (cellValue === -1) {
                 const outerR = HEX_RADIUS - 1.5;
                 hexPathCentre(cx, cy, outerR);
@@ -530,9 +558,10 @@ async function fetchLegalTokenMoves() {
     const data = await res.json();
     if (!res.ok) {
         alert(data.error || "Failed to fetch legal token moves.");
-        return;
+        return false;
     }
     legalTokenMoves = data.moves || [];
+    return true;
 }
 
 async function fetchLegalDiscSources() {
@@ -613,28 +642,34 @@ canvas.addEventListener("click", async (e) => {
     const pos = getClickedBoardPosition(e);
     if (!pos) return;
 
-    // ── Phase 1: select token ─────────────────────────────────────────────────
+    const myTokens = state.tokens[String(state.current_player)] || [];
+
     if (phase === "select_token") {
-        const myTokens = state.tokens[String(state.current_player)];
         if (!containsPos(myTokens, pos)) return;
 
+        const destinations = getTokenDestinationsFor(pos);
+        if (destinations.length === 0) return;
+
         tokenFrom = pos;
+        tokenTo = null;
         selected = pos;
-
-        legalDestinations = legalTokenMoves
-            .filter(m => samePos(m.from, pos))
-            .map(m => m.to);
-
+        legalDestinations = destinations;
         legalDiscSources = [];
         legalDiscDestinations = [];
-
         phase = "select_destination";
         draw();
         return;
     }
 
-    // ── Phase 2: choose destination ───────────────────────────────────────────
     if (phase === "select_destination") {
+        if (containsPos(myTokens, pos)) {
+            const destinations = getTokenDestinationsFor(pos);
+            if (destinations.length > 0) {
+                reselectToken(pos);
+            }
+            return;
+        }
+
         if (!containsPos(legalDestinations, pos)) return;
 
         tokenTo = pos;
@@ -671,23 +706,19 @@ canvas.addEventListener("click", async (e) => {
         return;
     }
 
-    // ── Phase 3: choose disc source ───────────────────────────────────────────
     if (phase === "select_disc_source") {
         if (!containsPos(legalDiscSources, pos)) return;
 
-        discFrom = pos;
-        selected = pos;
-
-        const ok = await fetchLegalDiscDestinations(discFrom);
-        if (!ok) return;
-
-        phase = "select_disc_destination";
-        draw();
+        await requestDiscDestinationsFor(pos);
         return;
     }
 
-    // ── Phase 4: choose disc destination ──────────────────────────────────────
     if (phase === "select_disc_destination") {
+        if (containsPos(legalDiscSources, pos)) {
+            await requestDiscDestinationsFor(pos);
+            return;
+        }
+
         if (!containsPos(legalDiscDestinations, pos)) return;
 
         const res = await fetch("/move", {
@@ -738,3 +769,24 @@ async function resetGame() {
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 fetchState();
+// ─── Mode setup (reads ?mode= from URL) ──────────────────────────────────────
+(function applyMode() {
+    const params = new URLSearchParams(window.location.search);
+    const mode   = params.get("mode") || "local";
+
+    const aiControls = document.getElementById("ai-controls");
+    const modeLabel  = document.getElementById("game-mode-label");
+
+    if (mode === "ai") {
+        if (modeLabel) modeLabel.textContent = "Strategy · vs AI";
+        humanVsAI = true;
+        if (aiControls) aiControls.style.display = "flex";
+        const toggle = document.getElementById("ai-toggle");
+        if (toggle) toggle.checked = true;
+        const sub = document.getElementById("ai-mode-sub");
+        if (sub) sub.textContent = "AI plays as Player 2";
+    } else {
+        if (aiControls) aiControls.style.display = "none";
+        if (modeLabel) modeLabel.textContent = "Strategy · Local Multiplayer";
+    }
+})();

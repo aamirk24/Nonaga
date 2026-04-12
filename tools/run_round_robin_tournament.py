@@ -17,7 +17,7 @@ from game.game_state import GameState
 # Tournament configuration
 # --------------------------------------------------
 
-GAMES_PER_MATCHUP = 20   # keep even so P1/P2 alternates fairly
+GAMES_PER_MATCHUP = 50   # keep even so P1/P2 alternates fairly
 MAX_TURNS = 100
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "tournament_results")
@@ -25,6 +25,9 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 GAMES_CSV = os.path.join(OUTPUT_DIR, "round_robin_games.csv")
 SUMMARY_CSV = os.path.join(OUTPUT_DIR, "round_robin_summary.csv")
+
+RESUME_EXISTING = True
+SUMMARY_EVERY_N_GAMES = 10
 
 
 # --------------------------------------------------
@@ -193,6 +196,76 @@ def avg_or_zero(total, count):
     return total / count if count > 0 else 0.0
 
 
+def safe_write_csv(rows, filepath):
+    if not rows:
+        return
+    fieldnames = list(rows[0].keys())
+    tmp_path = filepath + ".tmp"
+    with open(tmp_path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, filepath)
+
+
+def append_game_row(filepath, row, fieldnames=None):
+    file_exists = os.path.exists(filepath)
+    if fieldnames is None:
+        fieldnames = list(row.keys())
+
+    with open(filepath, "a", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        if not file_exists or os.path.getsize(filepath) == 0:
+            writer.writeheader()
+        writer.writerow(row)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def load_existing_games(filepath):
+    if not os.path.exists(filepath):
+        return []
+
+    with open(filepath, "r", newline="") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+
+    # Cast fields back to useful types where needed
+    int_fields = {
+        "winner_player", "turn_count", "p1_depth", "p2_depth",
+        "p1_pruned_max_relocs", "p2_pruned_max_relocs",
+        "p1_move_count", "p1_total_nodes", "p2_move_count", "p2_total_nodes",
+        "global_game_index", "game_index_in_matchup"
+    }
+    float_fields = {
+        "p1_total_move_time_ms", "p1_avg_move_time_ms", "p1_avg_nodes_per_move",
+        "p2_total_move_time_ms", "p2_avg_move_time_ms", "p2_avg_nodes_per_move"
+    }
+    bool_fields = {"p1_use_pruned_search", "p2_use_pruned_search"}
+
+    for row in rows:
+        for key in int_fields:
+            if key in row and row[key] != "":
+                row[key] = int(row[key])
+        for key in float_fields:
+            if key in row and row[key] != "":
+                row[key] = float(row[key])
+        for key in bool_fields:
+            if key in row:
+                row[key] = str(row[key]).lower() == "true"
+
+    return rows
+
+
+def completed_game_keys(game_rows):
+    return {
+        (row["matchup_id"], row["game_index_in_matchup"])
+        for row in game_rows
+    }
+
+
 # --------------------------------------------------
 # Game execution
 # --------------------------------------------------
@@ -244,7 +317,7 @@ def play_one_game(agent_p1, agent_p2, max_turns=MAX_TURNS):
         try:
             state.move_token(best_move["token_from"], best_move["token_to"])
 
-            # Preserve your clarified project rule:
+            # Preserve clarified project rule:
             # if token movement itself forms a winning shape, win immediately.
             if state.check_win(current_player):
                 state.game_over = True
@@ -309,77 +382,6 @@ def play_one_game(agent_p1, agent_p2, max_turns=MAX_TURNS):
 # Tournament execution
 # --------------------------------------------------
 
-def run_tournament(agents, games_per_matchup=GAMES_PER_MATCHUP):
-    if games_per_matchup % 2 != 0:
-        raise ValueError("GAMES_PER_MATCHUP must be even so P1/P2 roles alternate fairly.")
-
-    game_rows = []
-
-    matchups = list(combinations(agents, 2))
-    total_games = len(matchups) * games_per_matchup
-
-    print(f"Agents: {len(agents)}")
-    print(f"Matchups: {len(matchups)}")
-    print(f"Games per matchup: {games_per_matchup}")
-    print(f"Total games: {total_games}")
-    print()
-
-    global_game_index = 0
-
-    for agent_a, agent_b in matchups:
-        matchup_id = f"{agent_a['name']}__vs__{agent_b['name']}"
-        matchup_type = classify_matchup(agent_a, agent_b)
-
-        print("=" * 80)
-        print(f"Matchup: {agent_a['name']} vs {agent_b['name']}")
-        print(f"Type   : {matchup_type}")
-        print(f"A note : {agent_a['note']}")
-        print(f"B note : {agent_b['note']}")
-        print("=" * 80)
-
-        for i in range(games_per_matchup):
-            # Alternate Player 1 and Player 2 to remove first-player bias.
-            if i % 2 == 0:
-                p1, p2 = agent_a, agent_b
-            else:
-                p1, p2 = agent_b, agent_a
-
-            row = play_one_game(p1, p2)
-            row["matchup_id"] = matchup_id
-            row["matchup_type"] = matchup_type
-            row["game_index_in_matchup"] = i + 1
-            row["global_game_index"] = global_game_index + 1
-
-            game_rows.append(row)
-            global_game_index += 1
-
-            print(
-                f"Game {i + 1:02d}/{games_per_matchup} | "
-                f"P1={p1['name']} vs P2={p2['name']} | "
-                f"winner={row['winner_agent']} | turns={row['turn_count']} | status={row['status']}"
-            )
-
-        print()
-
-    return game_rows
-
-
-# --------------------------------------------------
-# CSV writing
-# --------------------------------------------------
-
-def write_games_csv(rows, filepath):
-    if not rows:
-        return
-
-    fieldnames = list(rows[0].keys())
-
-    with open(filepath, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def build_summary_rows(game_rows):
     grouped = defaultdict(list)
     for row in game_rows:
@@ -400,10 +402,8 @@ def build_summary_rows(game_rows):
         stalled = sum(1 for r in rows if r["winner_player"] not in [1, 2])
 
         avg_turns = sum(r["turn_count"] for r in rows) / len(rows)
-
         avg_p1_move_time = sum(r["p1_avg_move_time_ms"] for r in rows) / len(rows)
         avg_p2_move_time = sum(r["p2_avg_move_time_ms"] for r in rows) / len(rows)
-
         avg_p1_nodes = sum(r["p1_avg_nodes_per_move"] for r in rows) / len(rows)
         avg_p2_nodes = sum(r["p2_avg_nodes_per_move"] for r in rows) / len(rows)
 
@@ -429,16 +429,111 @@ def build_summary_rows(game_rows):
     return summary_rows
 
 
-def write_summary_csv(rows, filepath):
-    if not rows:
-        return
+def write_summary_csv(game_rows, filepath):
+    summary_rows = build_summary_rows(game_rows)
+    if summary_rows:
+        safe_write_csv(summary_rows, filepath)
 
-    fieldnames = list(rows[0].keys())
 
-    with open(filepath, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
+def run_tournament(agents, games_per_matchup=GAMES_PER_MATCHUP):
+    if games_per_matchup % 2 != 0:
+        raise ValueError("GAMES_PER_MATCHUP must be even so P1/P2 roles alternate fairly.")
+
+    matchups = list(combinations(agents, 2))
+    total_games = len(matchups) * games_per_matchup
+
+    print(f"Agents: {len(agents)}")
+    print(f"Matchups: {len(matchups)}")
+    print(f"Games per matchup: {games_per_matchup}")
+    print(f"Total scheduled games: {total_games}")
+    print()
+
+    existing_rows = load_existing_games(GAMES_CSV) if RESUME_EXISTING else []
+    done_keys = completed_game_keys(existing_rows)
+    completed_count = len(done_keys)
+
+    if completed_count > 0:
+        print(f"Resume enabled: found {completed_count} completed games in existing CSV.")
+        print()
+
+    game_rows = existing_rows[:]
+    fieldnames = list(game_rows[0].keys()) if game_rows else None
+    next_global_game_index = (
+        max((row["global_game_index"] for row in game_rows), default=0) + 1
+    )
+
+    games_since_summary = 0
+
+    try:
+        for agent_a, agent_b in matchups:
+            matchup_id = f"{agent_a['name']}__vs__{agent_b['name']}"
+            matchup_type = classify_matchup(agent_a, agent_b)
+
+            print("=" * 80)
+            print(f"Matchup: {agent_a['name']} vs {agent_b['name']}")
+            print(f"Type   : {matchup_type}")
+            print(f"A note : {agent_a['note']}")
+            print(f"B note : {agent_b['note']}")
+            print("=" * 80)
+
+            matchup_completed = 0
+
+            for i in range(games_per_matchup):
+                game_index_in_matchup = i + 1
+                game_key = (matchup_id, game_index_in_matchup)
+
+                if game_key in done_keys:
+                    matchup_completed += 1
+                    print(
+                        f"Game {game_index_in_matchup:03d}/{games_per_matchup} | "
+                        f"SKIPPED (already completed)"
+                    )
+                    continue
+
+                # Alternate Player 1 and Player 2 to remove first-player bias.
+                if i % 2 == 0:
+                    p1, p2 = agent_a, agent_b
+                else:
+                    p1, p2 = agent_b, agent_a
+
+                row = play_one_game(p1, p2)
+                row["matchup_id"] = matchup_id
+                row["matchup_type"] = matchup_type
+                row["game_index_in_matchup"] = game_index_in_matchup
+                row["global_game_index"] = next_global_game_index
+
+                if fieldnames is None:
+                    fieldnames = list(row.keys())
+
+                append_game_row(GAMES_CSV, row, fieldnames=fieldnames)
+
+                game_rows.append(row)
+                done_keys.add(game_key)
+                next_global_game_index += 1
+                matchup_completed += 1
+                games_since_summary += 1
+
+                print(
+                    f"Game {game_index_in_matchup:03d}/{games_per_matchup} | "
+                    f"P1={p1['name']} vs P2={p2['name']} | "
+                    f"winner={row['winner_agent']} | turns={row['turn_count']} | status={row['status']}"
+                )
+
+                if games_since_summary >= SUMMARY_EVERY_N_GAMES:
+                    write_summary_csv(game_rows, SUMMARY_CSV)
+                    games_since_summary = 0
+
+            write_summary_csv(game_rows, SUMMARY_CSV)
+            print(f"Matchup complete: {matchup_completed}/{games_per_matchup} games present.")
+            print()
+
+    except KeyboardInterrupt:
+        print("\nInterrupted. Writing latest summary before exit...")
+        write_summary_csv(game_rows, SUMMARY_CSV)
+        raise
+
+    write_summary_csv(game_rows, SUMMARY_CSV)
+    return game_rows
 
 
 # --------------------------------------------------
@@ -452,13 +547,10 @@ def main():
     print()
 
     game_rows = run_tournament(AGENTS, games_per_matchup=GAMES_PER_MATCHUP)
-    write_games_csv(game_rows, GAMES_CSV)
 
-    summary_rows = build_summary_rows(game_rows)
-    write_summary_csv(summary_rows, SUMMARY_CSV)
-
-    print(f"Saved per-game CSV to: {GAMES_CSV}")
-    print(f"Saved summary CSV to: {SUMMARY_CSV}")
+    print(f"Saved/updated per-game CSV at: {GAMES_CSV}")
+    print(f"Saved/updated summary CSV at: {SUMMARY_CSV}")
+    print(f"Total recorded games: {len(game_rows)}")
 
     # Restore default search mode after tournament
     if hasattr(minimax_module, "configure_search"):

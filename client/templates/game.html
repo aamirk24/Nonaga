@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script defer src="{{ url_for('static', filename='js/game.js') }}"></script>
 </head>
-<body>
+<body class="game-page">
 
 <div class="grain"></div>
 
@@ -17,9 +17,12 @@
 
     <!-- LEFT PANEL -->
     <aside class="panel panel-left">
+
+        <a href="/" class="back-link">← Menu</a>
+
         <div class="brand">
             <h1 class="logo">Nonaga</h1>
-            <p class="logo-sub">Strategy · 2 Players</p>
+            <p class="logo-sub" id="game-mode-label">Strategy · 2 Players</p>
         </div>
 
         <div class="divider"></div>
@@ -52,7 +55,7 @@
 
         <div class="divider"></div>
 
-        <div class="ai-controls">
+        <div class="ai-controls" id="ai-controls">
             <div class="ai-title">AI Opponent</div>
 
             <div class="ai-row">
@@ -60,7 +63,6 @@
                     <div class="ai-label">Human vs AI</div>
                     <div class="ai-sub" id="ai-mode-sub">AI plays as Player 2</div>
                 </div>
-
                 <label class="switch">
                     <input type="checkbox" id="ai-toggle" onchange="toggleAIMode(this.checked)">
                     <span class="slider"></span>
@@ -68,11 +70,11 @@
             </div>
 
             <div class="ai-select-wrap">
-                <label class="ai-label" for="ai-depth">Difficulty</label>
-                <select id="ai-depth" class="ai-select" onchange="updateAIDepth(this.value)">
-                    <option value="1">Easy (1)</option>
-                    <option value="2" selected>Medium (2)</option>
-                    <option value="3">Hard (3)</option>
+                <label class="ai-label" for="ai-mode">Difficulty</label>
+                <select id="ai-mode" class="ai-select" onchange="updateAIMode(this.value)">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
                 </select>
             </div>
         </div>

@@ -20,6 +20,134 @@ let disconnectNotifyTimeout = null;
 
 const ONLINE_SESSION_KEY = "nonaga_online_session";
 
+// ─── Latency logging ──────────────────────────────────────────────────────────
+const LATENCY_LOG_KEY = "nonaga_latency_log";
+let latencyLog = [];
+let latencyPending = {};
+let latencySeq = 0;
+
+// Change before each test session in the browser console:
+// setLatencyEnvironment("LAN") or setLatencyEnvironment("INTERNET")
+let latencyEnvironment = "LAN";
+
+function loadLatencyLog() {
+    try {
+        const raw = localStorage.getItem(LATENCY_LOG_KEY);
+        latencyLog = raw ? JSON.parse(raw) : [];
+    } catch {
+        latencyLog = [];
+    }
+}
+
+function saveLatencyLog() {
+    localStorage.setItem(LATENCY_LOG_KEY, JSON.stringify(latencyLog));
+}
+
+function hasPendingExpectedEvent(expectedEvent) {
+    return Object.values(latencyPending).some(entry => entry.expected_event === expectedEvent);
+}
+
+function startLatency(action, expectedEvent, extra = {}) {
+    const pendingId = `${action}::${++latencySeq}`;
+    latencyPending[pendingId] = {
+        pending_id: pendingId,
+        seq: latencySeq,
+        action,
+        expected_event: expectedEvent,
+        started_at_perf_ms: performance.now(),
+        started_at_iso: new Date().toISOString(),
+        room_id: currentRoomId,
+        player_number: myPlayerNumber,
+        environment: latencyEnvironment,
+        ...extra,
+    };
+    return pendingId;
+}
+
+function finishLatency(expectedEvent, outcome = "ok", extra = {}) {
+    const matching = Object.entries(latencyPending)
+        .filter(([, entry]) => entry.expected_event === expectedEvent)
+        .sort((a, b) => a[1].started_at_perf_ms - b[1].started_at_perf_ms);
+
+    if (matching.length === 0) return;
+
+    const [pendingId, pending] = matching[0];
+    const endedPerf = performance.now();
+
+    const entry = {
+        ...pending,
+        ended_at_perf_ms: endedPerf,
+        ended_at_iso: new Date().toISOString(),
+        latency_ms: +(endedPerf - pending.started_at_perf_ms).toFixed(3),
+        outcome,
+        ...extra,
+    };
+
+    latencyLog.push(entry);
+    saveLatencyLog();
+    delete latencyPending[pendingId];
+}
+
+function failPendingLatencies(reason) {
+    const pendingIds = Object.keys(latencyPending);
+    for (const pendingId of pendingIds) {
+        const pending = latencyPending[pendingId];
+        const endedPerf = performance.now();
+
+        const entry = {
+            ...pending,
+            ended_at_perf_ms: endedPerf,
+            ended_at_iso: new Date().toISOString(),
+            latency_ms: +(endedPerf - pending.started_at_perf_ms).toFixed(3),
+            outcome: "error",
+            error: reason,
+        };
+
+        latencyLog.push(entry);
+        delete latencyPending[pendingId];
+    }
+    saveLatencyLog();
+}
+
+function clearLatencyLog() {
+    latencyLog = [];
+    latencyPending = {};
+    latencySeq = 0;
+    localStorage.removeItem(LATENCY_LOG_KEY);
+    console.log("Latency log cleared.");
+}
+
+function downloadLatencyLog() {
+    const blob = new Blob([JSON.stringify(latencyLog, null, 2)], {
+        type: "application/json",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    a.href = url;
+    a.download = `nonaga_latency_${latencyEnvironment.toLowerCase()}_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function setLatencyEnvironment(value) {
+    latencyEnvironment = String(value || "LAN").toUpperCase();
+    console.log(`Latency environment set to: ${latencyEnvironment}`);
+}
+
+function getLatencyLog() {
+    return [...latencyLog];
+}
+
+// Expose helpers in browser console
+window.clearLatencyLog = clearLatencyLog;
+window.downloadLatencyLog = downloadLatencyLog;
+window.setLatencyEnvironment = setLatencyEnvironment;
+window.getLatencyLog = getLatencyLog;
+
 // ─── Canvas setup ─────────────────────────────────────────────────────────────
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
@@ -80,6 +208,10 @@ function requestDiscDestinationsFor(pos) {
     selected = pos;
     legalDiscDestinations = [];
     phase = "select_disc_destination";
+
+    startLatency("disc_source_query", "legal_disc_destinations", {
+        disc_from: pos,
+    });
 
     socket.emit("online_get_disc_destinations", {
         room_id: currentRoomId,
@@ -623,6 +755,11 @@ canvas.addEventListener("click", (e) => {
         tokenTo = pos;
         selected = pos;
 
+        startLatency("token_move_submit", "legal_disc_sources", {
+            token_from: tokenFrom,
+            token_to: tokenTo,
+        });
+
         socket.emit("online_move", {
             room_id: currentRoomId,
             token_from: tokenFrom,
@@ -645,6 +782,11 @@ canvas.addEventListener("click", (e) => {
         }
 
         if (!containsPos(legalDiscDestinations, pos)) return;
+
+        startLatency("disc_relocation_submit", "state_update", {
+            disc_from: discFrom,
+            disc_to: pos,
+        });
 
         socket.emit("online_move", {
             room_id: currentRoomId,
@@ -767,6 +909,7 @@ socket.on("legal_token_moves", (data) => {
 });
 
 socket.on("legal_disc_sources", (data) => {
+    finishLatency("legal_disc_sources", "ok");
     legalDiscSources = data.sources || [];
     legalDiscDestinations = [];
     phase = "select_disc_source";
@@ -774,12 +917,29 @@ socket.on("legal_disc_sources", (data) => {
 });
 
 socket.on("legal_disc_destinations", (data) => {
+    finishLatency("legal_disc_destinations", "ok");
     legalDiscDestinations = data.destinations || [];
     draw();
 });
 
 socket.on("state_update", (data) => {
     state = data.state;
+
+    finishLatency("state_update", "ok", {
+        current_player_after: data.state.current_player,
+        awaiting_disc_relocation_after: data.state.awaiting_disc_relocation,
+        game_over_after: data.state.game_over,
+    });
+
+    // Special case: a token move can end the game immediately, so there may be no legal_disc_sources event.
+    if (data.state.game_over && hasPendingExpectedEvent("legal_disc_sources")) {
+        finishLatency("legal_disc_sources", "ok", {
+            resolved_by: "state_update_game_over",
+            current_player_after: data.state.current_player,
+            awaiting_disc_relocation_after: data.state.awaiting_disc_relocation,
+            game_over_after: data.state.game_over,
+        });
+    }
 
     if (state.game_over) {
         clearHighlights();
@@ -800,6 +960,8 @@ socket.on("state_update", (data) => {
 });
 
 socket.on("room_closed", (data) => {
+    failPendingLatencies("room closed");
+
     const leftPlayer = data.left_player;
     const msg =
         leftPlayer === myPlayerNumber
@@ -819,6 +981,7 @@ socket.on("opponent_reconnected", (data) => {
 });
 
 socket.on("game_over_disconnect", (data) => {
+    failPendingLatencies("game over due to disconnect");
     clearOnlineSession();
 
     if (state) {
@@ -838,6 +1001,8 @@ socket.on("game_over_disconnect", (data) => {
 });
 
 socket.on("room_error", (data) => {
+    failPendingLatencies(data.error || "An error occurred.");
+
     const message = data.error || "An error occurred.";
 
     if (autoReconnectInFlight) {
@@ -866,7 +1031,12 @@ socket.on("room_error", (data) => {
 });
 
 socket.on("disconnect", () => {
+    failPendingLatencies("socket disconnected");
+
     if (currentRoomId && reconnectToken) {
         showNotify("You lost connection. Attempting to reconnect…", true);
     }
 });
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+loadLatencyLog();

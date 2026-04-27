@@ -1,0 +1,1945 @@
+[
+  {
+    "pending_id": "token_move_submit::1",
+    "seq": 1,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 73301.19999980927,
+    "started_at_iso": "2026-04-12T23:36:10.369Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      8,
+      9
+    ],
+    "token_to": [
+      11,
+      10
+    ],
+    "ended_at_perf_ms": 73305.19999980927,
+    "ended_at_iso": "2026-04-12T23:36:10.373Z",
+    "latency_ms": 4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::2",
+    "seq": 2,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 74133.19999980927,
+    "started_at_iso": "2026-04-12T23:36:11.201Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 74136.40000009537,
+    "ended_at_iso": "2026-04-12T23:36:11.204Z",
+    "latency_ms": 3.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::3",
+    "seq": 3,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 75040.59999990463,
+    "started_at_iso": "2026-04-12T23:36:12.109Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      10
+    ],
+    "disc_to": [
+      12,
+      12
+    ],
+    "ended_at_perf_ms": 75042,
+    "ended_at_iso": "2026-04-12T23:36:12.110Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::4",
+    "seq": 4,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 83721.19999980927,
+    "started_at_iso": "2026-04-12T23:36:20.789Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      12,
+      9
+    ],
+    "token_to": [
+      11,
+      8
+    ],
+    "ended_at_perf_ms": 83724.40000009537,
+    "ended_at_iso": "2026-04-12T23:36:20.792Z",
+    "latency_ms": 3.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::5",
+    "seq": 5,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 84420.5,
+    "started_at_iso": "2026-04-12T23:36:21.488Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      9
+    ],
+    "ended_at_perf_ms": 84424.09999990463,
+    "ended_at_iso": "2026-04-12T23:36:21.492Z",
+    "latency_ms": 3.6,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::6",
+    "seq": 6,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 85280,
+    "started_at_iso": "2026-04-12T23:36:22.348Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      9
+    ],
+    "disc_to": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 85281.2999997139,
+    "ended_at_iso": "2026-04-12T23:36:22.349Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::7",
+    "seq": 7,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 93049.5,
+    "started_at_iso": "2026-04-12T23:36:30.117Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      10
+    ],
+    "token_to": [
+      11,
+      9
+    ],
+    "ended_at_perf_ms": 93053,
+    "ended_at_iso": "2026-04-12T23:36:30.121Z",
+    "latency_ms": 3.5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::8",
+    "seq": 8,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 93675.5,
+    "started_at_iso": "2026-04-12T23:36:30.744Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 93679.40000009537,
+    "ended_at_iso": "2026-04-12T23:36:30.748Z",
+    "latency_ms": 3.9,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::9",
+    "seq": 9,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 94465.69999980927,
+    "started_at_iso": "2026-04-12T23:36:31.534Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      10
+    ],
+    "disc_to": [
+      8,
+      10
+    ],
+    "ended_at_perf_ms": 94467.09999990463,
+    "ended_at_iso": "2026-04-12T23:36:31.535Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::10",
+    "seq": 10,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 102449.59999990463,
+    "started_at_iso": "2026-04-12T23:36:39.518Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      9
+    ],
+    "token_to": [
+      9,
+      10
+    ],
+    "ended_at_perf_ms": 102452.7999997139,
+    "ended_at_iso": "2026-04-12T23:36:39.521Z",
+    "latency_ms": 3.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::11",
+    "seq": 11,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 103466.09999990463,
+    "started_at_iso": "2026-04-12T23:36:40.534Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      9,
+      12
+    ],
+    "ended_at_perf_ms": 103470.19999980927,
+    "ended_at_iso": "2026-04-12T23:36:40.538Z",
+    "latency_ms": 4.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::12",
+    "seq": 12,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 103991.2999997139,
+    "started_at_iso": "2026-04-12T23:36:41.059Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      9,
+      12
+    ],
+    "disc_to": [
+      12,
+      11
+    ],
+    "ended_at_perf_ms": 103992.7999997139,
+    "ended_at_iso": "2026-04-12T23:36:41.061Z",
+    "latency_ms": 1.5,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::13",
+    "seq": 13,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 110828,
+    "started_at_iso": "2026-04-12T23:36:47.896Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      9,
+      10
+    ],
+    "token_to": [
+      9,
+      8
+    ],
+    "ended_at_perf_ms": 110831.19999980927,
+    "ended_at_iso": "2026-04-12T23:36:47.899Z",
+    "latency_ms": 3.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::14",
+    "seq": 14,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 111461.5,
+    "started_at_iso": "2026-04-12T23:36:48.530Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "ended_at_perf_ms": 111463.40000009537,
+    "ended_at_iso": "2026-04-12T23:36:48.532Z",
+    "latency_ms": 1.9,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::15",
+    "seq": 15,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 112161.7999997139,
+    "started_at_iso": "2026-04-12T23:36:49.230Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "disc_to": [
+      13,
+      9
+    ],
+    "ended_at_perf_ms": 112163.2999997139,
+    "ended_at_iso": "2026-04-12T23:36:49.232Z",
+    "latency_ms": 1.5,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::16",
+    "seq": 16,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 121103.7999997139,
+    "started_at_iso": "2026-04-12T23:36:58.172Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      8
+    ],
+    "token_to": [
+      11,
+      10
+    ],
+    "ended_at_perf_ms": 121107.2999997139,
+    "ended_at_iso": "2026-04-12T23:36:58.176Z",
+    "latency_ms": 3.5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::17",
+    "seq": 17,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 121728.59999990463,
+    "started_at_iso": "2026-04-12T23:36:58.797Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      13,
+      9
+    ],
+    "ended_at_perf_ms": 121731.90000009537,
+    "ended_at_iso": "2026-04-12T23:36:58.800Z",
+    "latency_ms": 3.3,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::18",
+    "seq": 18,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 122361.5,
+    "started_at_iso": "2026-04-12T23:36:59.430Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      13,
+      9
+    ],
+    "disc_to": [
+      8,
+      10
+    ],
+    "ended_at_perf_ms": 122362.7999997139,
+    "ended_at_iso": "2026-04-12T23:36:59.431Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::19",
+    "seq": 19,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 137436.90000009537,
+    "started_at_iso": "2026-04-12T23:37:14.505Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      10
+    ],
+    "token_to": [
+      11,
+      8
+    ],
+    "ended_at_perf_ms": 137441.69999980927,
+    "ended_at_iso": "2026-04-12T23:37:14.510Z",
+    "latency_ms": 4.8,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::20",
+    "seq": 20,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 138245.5,
+    "started_at_iso": "2026-04-12T23:37:15.314Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "ended_at_perf_ms": 138250.59999990463,
+    "ended_at_iso": "2026-04-12T23:37:15.319Z",
+    "latency_ms": 5.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::21",
+    "seq": 21,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 139620.5,
+    "started_at_iso": "2026-04-12T23:37:16.689Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "disc_to": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 139621.90000009537,
+    "ended_at_iso": "2026-04-12T23:37:16.690Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::22",
+    "seq": 22,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 152316.40000009537,
+    "started_at_iso": "2026-04-12T23:37:29.385Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      9,
+      8
+    ],
+    "token_to": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 152320.09999990463,
+    "ended_at_iso": "2026-04-12T23:37:29.389Z",
+    "latency_ms": 3.7,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::23",
+    "seq": 23,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 153007.90000009537,
+    "started_at_iso": "2026-04-12T23:37:30.076Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      7,
+      9
+    ],
+    "ended_at_perf_ms": 153012.59999990463,
+    "ended_at_iso": "2026-04-12T23:37:30.081Z",
+    "latency_ms": 4.7,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::24",
+    "seq": 24,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 153699.90000009537,
+    "started_at_iso": "2026-04-12T23:37:30.768Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      7,
+      9
+    ],
+    "disc_to": [
+      10,
+      8
+    ],
+    "ended_at_perf_ms": 153701.19999980927,
+    "ended_at_iso": "2026-04-12T23:37:30.770Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::25",
+    "seq": 25,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 165137,
+    "started_at_iso": "2026-04-12T23:37:42.206Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      12,
+      10
+    ],
+    "token_to": [
+      10,
+      9
+    ],
+    "ended_at_perf_ms": 165141,
+    "ended_at_iso": "2026-04-12T23:37:42.210Z",
+    "latency_ms": 4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::26",
+    "seq": 26,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 166019.90000009537,
+    "started_at_iso": "2026-04-12T23:37:43.089Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      9
+    ],
+    "ended_at_perf_ms": 166023.7999997139,
+    "ended_at_iso": "2026-04-12T23:37:43.092Z",
+    "latency_ms": 3.9,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::27",
+    "seq": 27,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 166944.59999990463,
+    "started_at_iso": "2026-04-12T23:37:44.013Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      9
+    ],
+    "disc_to": [
+      13,
+      10
+    ],
+    "ended_at_perf_ms": 166945.90000009537,
+    "ended_at_iso": "2026-04-12T23:37:44.015Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::28",
+    "seq": 28,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 178230.69999980927,
+    "started_at_iso": "2026-04-12T23:37:55.299Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      8
+    ],
+    "token_to": [
+      10,
+      8
+    ],
+    "ended_at_perf_ms": 178234.5,
+    "ended_at_iso": "2026-04-12T23:37:55.303Z",
+    "latency_ms": 3.8,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::29",
+    "seq": 29,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 178904.59999990463,
+    "started_at_iso": "2026-04-12T23:37:55.973Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "ended_at_perf_ms": 178909.19999980927,
+    "ended_at_iso": "2026-04-12T23:37:55.978Z",
+    "latency_ms": 4.6,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::30",
+    "seq": 30,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 179428.69999980927,
+    "started_at_iso": "2026-04-12T23:37:56.497Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "disc_to": [
+      12,
+      9
+    ],
+    "ended_at_perf_ms": 179430.09999990463,
+    "ended_at_iso": "2026-04-12T23:37:56.499Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::31",
+    "seq": 31,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 187295.19999980927,
+    "started_at_iso": "2026-04-12T23:38:04.364Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      10,
+      9
+    ],
+    "token_to": [
+      13,
+      10
+    ],
+    "ended_at_perf_ms": 187299,
+    "ended_at_iso": "2026-04-12T23:38:04.368Z",
+    "latency_ms": 3.8,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::32",
+    "seq": 32,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 188054.09999990463,
+    "started_at_iso": "2026-04-12T23:38:05.123Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      9,
+      11
+    ],
+    "ended_at_perf_ms": 188059.5,
+    "ended_at_iso": "2026-04-12T23:38:05.128Z",
+    "latency_ms": 5.4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::33",
+    "seq": 33,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 188628.59999990463,
+    "started_at_iso": "2026-04-12T23:38:05.697Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      9,
+      11
+    ],
+    "disc_to": [
+      8,
+      9
+    ],
+    "ended_at_perf_ms": 188630.09999990463,
+    "ended_at_iso": "2026-04-12T23:38:05.699Z",
+    "latency_ms": 1.5,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::34",
+    "seq": 34,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 198161.09999990463,
+    "started_at_iso": "2026-04-12T23:38:15.230Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      13,
+      10
+    ],
+    "token_to": [
+      13,
+      11
+    ],
+    "ended_at_perf_ms": 198165.5,
+    "ended_at_iso": "2026-04-12T23:38:15.234Z",
+    "latency_ms": 4.4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::35",
+    "seq": 35,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 199638.59999990463,
+    "started_at_iso": "2026-04-12T23:38:16.707Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      9
+    ],
+    "ended_at_perf_ms": 199644,
+    "ended_at_iso": "2026-04-12T23:38:16.713Z",
+    "latency_ms": 5.4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::36",
+    "seq": 36,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 200361.69999980927,
+    "started_at_iso": "2026-04-12T23:38:17.431Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      9
+    ],
+    "disc_to": [
+      12,
+      12
+    ],
+    "ended_at_perf_ms": 200363,
+    "ended_at_iso": "2026-04-12T23:38:17.432Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::37",
+    "seq": 37,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 214879.19999980927,
+    "started_at_iso": "2026-04-12T23:38:31.948Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      13,
+      11
+    ],
+    "token_to": [
+      14,
+      11
+    ],
+    "ended_at_perf_ms": 214883.69999980927,
+    "ended_at_iso": "2026-04-12T23:38:31.953Z",
+    "latency_ms": 4.5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::38",
+    "seq": 38,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 216429,
+    "started_at_iso": "2026-04-12T23:38:33.498Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      10,
+      9
+    ],
+    "ended_at_perf_ms": 216434.40000009537,
+    "ended_at_iso": "2026-04-12T23:38:33.503Z",
+    "latency_ms": 5.4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::39",
+    "seq": 39,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 217603,
+    "started_at_iso": "2026-04-12T23:38:34.672Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      10,
+      9
+    ],
+    "disc_to": [
+      7,
+      9
+    ],
+    "ended_at_perf_ms": 217604.40000009537,
+    "ended_at_iso": "2026-04-12T23:38:34.673Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::40",
+    "seq": 40,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 231027.90000009537,
+    "started_at_iso": "2026-04-12T23:38:48.097Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      10,
+      12
+    ],
+    "token_to": [
+      10,
+      11
+    ],
+    "ended_at_perf_ms": 231032.90000009537,
+    "ended_at_iso": "2026-04-12T23:38:48.102Z",
+    "latency_ms": 5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::41",
+    "seq": 41,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 232286.40000009537,
+    "started_at_iso": "2026-04-12T23:38:49.355Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 232291.90000009537,
+    "ended_at_iso": "2026-04-12T23:38:49.361Z",
+    "latency_ms": 5.5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::42",
+    "seq": 42,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 232894.90000009537,
+    "started_at_iso": "2026-04-12T23:38:49.964Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      12,
+      10
+    ],
+    "disc_to": [
+      13,
+      9
+    ],
+    "ended_at_perf_ms": 232896.19999980927,
+    "ended_at_iso": "2026-04-12T23:38:49.965Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::43",
+    "seq": 43,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 243011.59999990463,
+    "started_at_iso": "2026-04-12T23:39:00.081Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      10,
+      11
+    ],
+    "token_to": [
+      11,
+      10
+    ],
+    "ended_at_perf_ms": 243015.7999997139,
+    "ended_at_iso": "2026-04-12T23:39:00.085Z",
+    "latency_ms": 4.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::44",
+    "seq": 44,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 244812,
+    "started_at_iso": "2026-04-12T23:39:01.881Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      10,
+      12
+    ],
+    "ended_at_perf_ms": 244817.7999997139,
+    "ended_at_iso": "2026-04-12T23:39:01.887Z",
+    "latency_ms": 5.8,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::45",
+    "seq": 45,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 245619.90000009537,
+    "started_at_iso": "2026-04-12T23:39:02.689Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      10,
+      12
+    ],
+    "disc_to": [
+      7,
+      8
+    ],
+    "ended_at_perf_ms": 245621.09999990463,
+    "ended_at_iso": "2026-04-12T23:39:02.690Z",
+    "latency_ms": 1.2,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::46",
+    "seq": 46,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 256141,
+    "started_at_iso": "2026-04-12T23:39:13.210Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      10,
+      8
+    ],
+    "token_to": [
+      7,
+      9
+    ],
+    "ended_at_perf_ms": 256146.40000009537,
+    "ended_at_iso": "2026-04-12T23:39:13.216Z",
+    "latency_ms": 5.4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::47",
+    "seq": 47,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 256831.69999980927,
+    "started_at_iso": "2026-04-12T23:39:13.901Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      10,
+      8
+    ],
+    "ended_at_perf_ms": 256835.09999990463,
+    "ended_at_iso": "2026-04-12T23:39:13.904Z",
+    "latency_ms": 3.4,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::48",
+    "seq": 48,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 257482.2999997139,
+    "started_at_iso": "2026-04-12T23:39:14.552Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      10,
+      8
+    ],
+    "disc_to": [
+      6,
+      8
+    ],
+    "ended_at_perf_ms": 257483.5,
+    "ended_at_iso": "2026-04-12T23:39:14.553Z",
+    "latency_ms": 1.2,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::49",
+    "seq": 49,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 267449.09999990463,
+    "started_at_iso": "2026-04-12T23:39:24.519Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      10
+    ],
+    "token_to": [
+      12,
+      11
+    ],
+    "ended_at_perf_ms": 267454.19999980927,
+    "ended_at_iso": "2026-04-12T23:39:24.524Z",
+    "latency_ms": 5.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::50",
+    "seq": 50,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 268731.19999980927,
+    "started_at_iso": "2026-04-12T23:39:25.801Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      14,
+      10
+    ],
+    "ended_at_perf_ms": 268738,
+    "ended_at_iso": "2026-04-12T23:39:25.807Z",
+    "latency_ms": 6.8,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::51",
+    "seq": 51,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 270025.09999990463,
+    "started_at_iso": "2026-04-12T23:39:27.094Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      14,
+      10
+    ],
+    "disc_to": [
+      15,
+      11
+    ],
+    "ended_at_perf_ms": 270027.19999980927,
+    "ended_at_iso": "2026-04-12T23:39:27.097Z",
+    "latency_ms": 2.1,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::52",
+    "seq": 52,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 285087.90000009537,
+    "started_at_iso": "2026-04-12T23:39:42.157Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      7,
+      9
+    ],
+    "token_to": [
+      5,
+      8
+    ],
+    "ended_at_perf_ms": 285092.7999997139,
+    "ended_at_iso": "2026-04-12T23:39:42.162Z",
+    "latency_ms": 4.9,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::53",
+    "seq": 53,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 286002.19999980927,
+    "started_at_iso": "2026-04-12T23:39:43.072Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      7,
+      10
+    ],
+    "ended_at_perf_ms": 286009.19999980927,
+    "ended_at_iso": "2026-04-12T23:39:43.079Z",
+    "latency_ms": 7,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::54",
+    "seq": 54,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 286761.90000009537,
+    "started_at_iso": "2026-04-12T23:39:43.832Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      7,
+      10
+    ],
+    "disc_to": [
+      4,
+      8
+    ],
+    "ended_at_perf_ms": 286763.5,
+    "ended_at_iso": "2026-04-12T23:39:43.833Z",
+    "latency_ms": 1.6,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::55",
+    "seq": 55,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 301478,
+    "started_at_iso": "2026-04-12T23:39:58.548Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      12,
+      11
+    ],
+    "token_to": [
+      11,
+      10
+    ],
+    "ended_at_perf_ms": 301483.7999997139,
+    "ended_at_iso": "2026-04-12T23:39:58.553Z",
+    "latency_ms": 5.8,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::56",
+    "seq": 56,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 302587.2999997139,
+    "started_at_iso": "2026-04-12T23:39:59.657Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      5,
+      7
+    ],
+    "ended_at_perf_ms": 302593.2999997139,
+    "ended_at_iso": "2026-04-12T23:39:59.663Z",
+    "latency_ms": 6,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::57",
+    "seq": 57,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 303387,
+    "started_at_iso": "2026-04-12T23:40:00.457Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      5,
+      7
+    ],
+    "disc_to": [
+      3,
+      7
+    ],
+    "ended_at_perf_ms": 303388.2999997139,
+    "ended_at_iso": "2026-04-12T23:40:00.458Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::58",
+    "seq": 58,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 331857.09999990463,
+    "started_at_iso": "2026-04-12T23:40:28.927Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      5,
+      8
+    ],
+    "token_to": [
+      9,
+      10
+    ],
+    "ended_at_perf_ms": 331862.19999980927,
+    "ended_at_iso": "2026-04-12T23:40:28.932Z",
+    "latency_ms": 5.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::59",
+    "seq": 59,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 333191,
+    "started_at_iso": "2026-04-12T23:40:30.261Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      15,
+      10
+    ],
+    "ended_at_perf_ms": 333197.19999980927,
+    "ended_at_iso": "2026-04-12T23:40:30.267Z",
+    "latency_ms": 6.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::60",
+    "seq": 60,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 334124.2999997139,
+    "started_at_iso": "2026-04-12T23:40:31.194Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      15,
+      10
+    ],
+    "disc_to": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 334133.5,
+    "ended_at_iso": "2026-04-12T23:40:31.203Z",
+    "latency_ms": 9.2,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::61",
+    "seq": 61,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 357355.5,
+    "started_at_iso": "2026-04-12T23:40:54.426Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      14,
+      11
+    ],
+    "token_to": [
+      15,
+      11
+    ],
+    "ended_at_perf_ms": 357361.19999980927,
+    "ended_at_iso": "2026-04-12T23:40:54.431Z",
+    "latency_ms": 5.7,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::62",
+    "seq": 62,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 358195.59999990463,
+    "started_at_iso": "2026-04-12T23:40:55.266Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "ended_at_perf_ms": 358201.69999980927,
+    "ended_at_iso": "2026-04-12T23:40:55.272Z",
+    "latency_ms": 6.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::63",
+    "seq": 63,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 359194.90000009537,
+    "started_at_iso": "2026-04-12T23:40:56.265Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      8,
+      9
+    ],
+    "disc_to": [
+      12,
+      9
+    ],
+    "ended_at_perf_ms": 359196.2999997139,
+    "ended_at_iso": "2026-04-12T23:40:56.266Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::64",
+    "seq": 64,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 377495.7999997139,
+    "started_at_iso": "2026-04-12T23:41:14.566Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      9,
+      10
+    ],
+    "token_to": [
+      3,
+      7
+    ],
+    "ended_at_perf_ms": 377500.5,
+    "ended_at_iso": "2026-04-12T23:41:14.571Z",
+    "latency_ms": 4.7,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::65",
+    "seq": 65,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 378495.59999990463,
+    "started_at_iso": "2026-04-12T23:41:15.566Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      3,
+      6
+    ],
+    "ended_at_perf_ms": 378502.7999997139,
+    "ended_at_iso": "2026-04-12T23:41:15.573Z",
+    "latency_ms": 7.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::66",
+    "seq": 66,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 379687,
+    "started_at_iso": "2026-04-12T23:41:16.757Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      3,
+      6
+    ],
+    "disc_to": [
+      6,
+      8
+    ],
+    "ended_at_perf_ms": 379688.2999997139,
+    "ended_at_iso": "2026-04-12T23:41:16.759Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::67",
+    "seq": 67,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 391011,
+    "started_at_iso": "2026-04-12T23:41:28.081Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      3,
+      7
+    ],
+    "token_to": [
+      9,
+      10
+    ],
+    "ended_at_perf_ms": 391016.09999990463,
+    "ended_at_iso": "2026-04-12T23:41:28.086Z",
+    "latency_ms": 5.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::68",
+    "seq": 68,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 391869.90000009537,
+    "started_at_iso": "2026-04-12T23:41:28.940Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      4,
+      7
+    ],
+    "ended_at_perf_ms": 391877.19999980927,
+    "ended_at_iso": "2026-04-12T23:41:28.948Z",
+    "latency_ms": 7.3,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::69",
+    "seq": 69,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 392628.7999997139,
+    "started_at_iso": "2026-04-12T23:41:29.699Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      4,
+      7
+    ],
+    "disc_to": [
+      9,
+      9
+    ],
+    "ended_at_perf_ms": 392630.90000009537,
+    "ended_at_iso": "2026-04-12T23:41:29.701Z",
+    "latency_ms": 2.1,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::70",
+    "seq": 70,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 403344,
+    "started_at_iso": "2026-04-12T23:41:40.414Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      9,
+      10
+    ],
+    "token_to": [
+      11,
+      9
+    ],
+    "ended_at_perf_ms": 403348.59999990463,
+    "ended_at_iso": "2026-04-12T23:41:40.419Z",
+    "latency_ms": 4.6,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::71",
+    "seq": 71,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 404394.5,
+    "started_at_iso": "2026-04-12T23:41:41.465Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      7,
+      8
+    ],
+    "ended_at_perf_ms": 404401.19999980927,
+    "ended_at_iso": "2026-04-12T23:41:41.472Z",
+    "latency_ms": 6.7,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::72",
+    "seq": 72,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 405477.5,
+    "started_at_iso": "2026-04-12T23:41:42.548Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      7,
+      8
+    ],
+    "disc_to": [
+      10,
+      8
+    ],
+    "ended_at_perf_ms": 405478.7999997139,
+    "ended_at_iso": "2026-04-12T23:41:42.549Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::73",
+    "seq": 73,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 415278.09999990463,
+    "started_at_iso": "2026-04-12T23:41:52.349Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      9
+    ],
+    "token_to": [
+      9,
+      8
+    ],
+    "ended_at_perf_ms": 415283.09999990463,
+    "ended_at_iso": "2026-04-12T23:41:52.354Z",
+    "latency_ms": 5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::74",
+    "seq": 74,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 416052.2999997139,
+    "started_at_iso": "2026-04-12T23:41:53.123Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      4,
+      8
+    ],
+    "ended_at_perf_ms": 416059.5,
+    "ended_at_iso": "2026-04-12T23:41:53.130Z",
+    "latency_ms": 7.2,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::75",
+    "seq": 75,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 416711.09999990463,
+    "started_at_iso": "2026-04-12T23:41:53.782Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      4,
+      8
+    ],
+    "disc_to": [
+      8,
+      9
+    ],
+    "ended_at_perf_ms": 416712.40000009537,
+    "ended_at_iso": "2026-04-12T23:41:53.783Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::76",
+    "seq": 76,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 427324.5,
+    "started_at_iso": "2026-04-12T23:42:04.395Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      11,
+      10
+    ],
+    "token_to": [
+      11,
+      9
+    ],
+    "ended_at_perf_ms": 427329.7999997139,
+    "ended_at_iso": "2026-04-12T23:42:04.400Z",
+    "latency_ms": 5.3,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::77",
+    "seq": 77,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 428741.2999997139,
+    "started_at_iso": "2026-04-12T23:42:05.812Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      6,
+      9
+    ],
+    "ended_at_perf_ms": 428747.59999990463,
+    "ended_at_iso": "2026-04-12T23:42:05.818Z",
+    "latency_ms": 6.3,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::78",
+    "seq": 78,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 429407.09999990463,
+    "started_at_iso": "2026-04-12T23:42:06.478Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      6,
+      9
+    ],
+    "disc_to": [
+      9,
+      11
+    ],
+    "ended_at_perf_ms": 429408.5,
+    "ended_at_iso": "2026-04-12T23:42:06.479Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::79",
+    "seq": 79,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 438399,
+    "started_at_iso": "2026-04-12T23:42:15.470Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      15,
+      11
+    ],
+    "token_to": [
+      14,
+      11
+    ],
+    "ended_at_perf_ms": 438404.5,
+    "ended_at_iso": "2026-04-12T23:42:15.475Z",
+    "latency_ms": 5.5,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::80",
+    "seq": 80,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 439014.59999990463,
+    "started_at_iso": "2026-04-12T23:42:16.085Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      15,
+      11
+    ],
+    "ended_at_perf_ms": 439022.5,
+    "ended_at_iso": "2026-04-12T23:42:16.093Z",
+    "latency_ms": 7.9,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::81",
+    "seq": 81,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 439667.5,
+    "started_at_iso": "2026-04-12T23:42:16.738Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      15,
+      11
+    ],
+    "disc_to": [
+      11,
+      11
+    ],
+    "ended_at_perf_ms": 439668.7999997139,
+    "ended_at_iso": "2026-04-12T23:42:16.739Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::82",
+    "seq": 82,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 450681,
+    "started_at_iso": "2026-04-12T23:42:27.752Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      14,
+      11
+    ],
+    "token_to": [
+      13,
+      11
+    ],
+    "ended_at_perf_ms": 450686.90000009537,
+    "ended_at_iso": "2026-04-12T23:42:27.758Z",
+    "latency_ms": 5.9,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::83",
+    "seq": 83,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 451206.69999980927,
+    "started_at_iso": "2026-04-12T23:42:28.277Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      14,
+      11
+    ],
+    "ended_at_perf_ms": 451214,
+    "ended_at_iso": "2026-04-12T23:42:28.285Z",
+    "latency_ms": 7.3,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::84",
+    "seq": 84,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 452064.7999997139,
+    "started_at_iso": "2026-04-12T23:42:29.136Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      14,
+      11
+    ],
+    "disc_to": [
+      12,
+      10
+    ],
+    "ended_at_perf_ms": 452066.09999990463,
+    "ended_at_iso": "2026-04-12T23:42:29.137Z",
+    "latency_ms": 1.3,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  },
+  {
+    "pending_id": "token_move_submit::85",
+    "seq": 85,
+    "action": "token_move_submit",
+    "expected_event": "legal_disc_sources",
+    "started_at_perf_ms": 468081.7999997139,
+    "started_at_iso": "2026-04-12T23:42:45.153Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "token_from": [
+      13,
+      11
+    ],
+    "token_to": [
+      9,
+      9
+    ],
+    "ended_at_perf_ms": 468087.90000009537,
+    "ended_at_iso": "2026-04-12T23:42:45.159Z",
+    "latency_ms": 6.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_source_query::86",
+    "seq": 86,
+    "action": "disc_source_query",
+    "expected_event": "legal_disc_destinations",
+    "started_at_perf_ms": 468824.09999990463,
+    "started_at_iso": "2026-04-12T23:42:45.895Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      13,
+      11
+    ],
+    "ended_at_perf_ms": 468831.19999980927,
+    "ended_at_iso": "2026-04-12T23:42:45.902Z",
+    "latency_ms": 7.1,
+    "outcome": "ok"
+  },
+  {
+    "pending_id": "disc_relocation_submit::87",
+    "seq": 87,
+    "action": "disc_relocation_submit",
+    "expected_event": "state_update",
+    "started_at_perf_ms": 469556.2999997139,
+    "started_at_iso": "2026-04-12T23:42:46.627Z",
+    "room_id": "8746",
+    "player_number": 1,
+    "environment": "LAN",
+    "disc_from": [
+      13,
+      11
+    ],
+    "disc_to": [
+      9,
+      11
+    ],
+    "ended_at_perf_ms": 469557.69999980927,
+    "ended_at_iso": "2026-04-12T23:42:46.629Z",
+    "latency_ms": 1.4,
+    "outcome": "ok",
+    "current_player_after": 2,
+    "game_over_after": false
+  }
+]

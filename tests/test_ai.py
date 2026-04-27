@@ -23,7 +23,7 @@ def test_pairwise_distance_sum_returns_number():
 def test_evaluate_state_returns_number():
     state = GameState()
     score = evaluate_state(state, 1)
-    assert isinstance(score, int)
+    assert isinstance(score, (int, float))
 
 
 def test_evaluate_state_is_symmetric_on_initial_position():

@@ -266,11 +266,11 @@ def ai_move():
 @app.route("/reset", methods=["POST"])
 def reset():
     global game, move_log, pending_turn
-    game     = GameState()
+    game = GameState()
     move_log = []
     pending_turn = None
     return jsonify(serialize_state())
 
 
 if __name__ == "__main__":
-    socketio.run(app, debug=True)
+    socketio.run(app, host="127.0.0.1", port=5000, debug=True)

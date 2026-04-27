@@ -5,3 +5,4 @@ python-engineio==4.9.0
 eventlet==0.35.2
 pytest==8.0.0
 python-dotenv==1.0.1
+numpy==2.2.4

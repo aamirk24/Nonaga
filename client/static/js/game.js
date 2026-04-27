@@ -17,7 +17,7 @@ let legalDiscDestinations = [];
 
 // Human vs AI state
 let humanVsAI = false;
-let aiDepth = 2;
+let aiMode = "medium";
 let aiThinking = false;
 
 // ─── Hex geometry (pointy-top offset rows) ───────────────────────────────────
@@ -118,12 +118,17 @@ function isAITurn() {
 
 function toggleAIMode(enabled) {
     humanVsAI = enabled;
+
     const sub = document.getElementById("ai-mode-sub");
     if (sub) {
         sub.textContent = enabled ? "AI plays as Player 2" : "Two human players";
     }
 
     if (humanVsAI) {
+        const modeSelect = document.getElementById("ai-mode");
+        if (modeSelect) {
+            aiMode = modeSelect.value || "medium";
+        }
         maybeTriggerAIMove();
     } else {
         aiThinking = false;
@@ -131,9 +136,9 @@ function toggleAIMode(enabled) {
     }
 }
 
-function updateAIDepth(value) {
-    const parsed = parseInt(value, 10);
-    aiDepth = Number.isNaN(parsed) ? 2 : parsed;
+function updateAIMode(value) {
+    const allowed = new Set(["easy", "medium", "hard"]);
+    aiMode = allowed.has(value) ? value : "medium";
 }
 
 // ─── Hex geometry helpers ─────────────────────────────────────────────────────
@@ -494,9 +499,9 @@ function updateUI() {
         toggle.checked = humanVsAI;
     }
 
-    const depthSelect = document.getElementById("ai-depth");
-    if (depthSelect && String(aiDepth) !== depthSelect.value) {
-        depthSelect.value = String(aiDepth);
+    const modeSelect = document.getElementById("ai-mode");
+    if (modeSelect && aiMode !== modeSelect.value) {
+        modeSelect.value = aiMode;
     }
 }
 
@@ -611,7 +616,9 @@ async function maybeTriggerAIMove() {
     draw();
 
     try {
-        const res = await fetch(`/ai_move?depth=${aiDepth}`, { method: "POST" });
+        const res = await fetch(`/ai_move?mode=${encodeURIComponent(aiMode)}`, {
+            method: "POST"
+        });
         const data = await res.json();
 
         if (!res.ok) {
@@ -769,6 +776,7 @@ async function resetGame() {
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 fetchState();
+
 // ─── Mode setup (reads ?mode= from URL) ──────────────────────────────────────
 (function applyMode() {
     const params = new URLSearchParams(window.location.search);
@@ -781,10 +789,17 @@ fetchState();
         if (modeLabel) modeLabel.textContent = "Strategy · vs AI";
         humanVsAI = true;
         if (aiControls) aiControls.style.display = "flex";
+
         const toggle = document.getElementById("ai-toggle");
         if (toggle) toggle.checked = true;
+
         const sub = document.getElementById("ai-mode-sub");
         if (sub) sub.textContent = "AI plays as Player 2";
+
+        const modeSelect = document.getElementById("ai-mode");
+        if (modeSelect) {
+            aiMode = modeSelect.value || "medium";
+        }
     } else {
         if (aiControls) aiControls.style.display = "none";
         if (modeLabel) modeLabel.textContent = "Strategy · Local Multiplayer";

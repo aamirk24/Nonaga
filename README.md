@@ -177,7 +177,8 @@ Nonaga/
 ├── tests/                  # Automated test suite
 ├── tools/                  # Benchmarks, tournaments and generated results
 ├── pytest.ini
-├── requirements.txt
+├── requirements.txt        # Runtime dependencies
+├── requirements-dev.txt    # Runtime and test dependencies
 ├── run.py                  # Browser application entry point
 └── run_console.py          # Console interface
 ```
@@ -209,8 +210,16 @@ py -3.12 -m venv .venv
 
 ### 3. Install dependencies
 
+For the application:
+
 ```bash
 python -m pip install -r requirements.txt
+```
+
+For development and tests:
+
+```bash
+python -m pip install -r requirements-dev.txt
 ```
 
 ### 4. Configure the server (optional)
@@ -250,6 +259,7 @@ one and join it from the other using the displayed code.
 Run the complete suite from the repository root:
 
 ```bash
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 

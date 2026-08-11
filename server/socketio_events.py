@@ -2,7 +2,6 @@
 Room-based SocketIO event handlers for Nonaga online multiplayer.
 """
 
-import random
 import string
 import threading
 import secrets
@@ -20,7 +19,7 @@ DISCONNECT_TIMEOUT = 60
 
 def _generate_code():
     while True:
-        code = "".join(random.choices(string.digits, k=4))
+        code = "".join(secrets.choice(string.digits) for _ in range(4))
         if code not in _rooms:
             return code
 
@@ -466,6 +465,11 @@ def register_events(socketio):
             return
 
         room = _rooms[code]
+        player_num = room["sid_to_player"].get(sid)
+        if player_num != 1:
+            emit("room_error", {"error": "Only the room host may start a new game."})
+            return
+
         room["game"] = GameState()
         room["move_log"] = []
         room["pending_turn"] = None

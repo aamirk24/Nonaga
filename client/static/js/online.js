@@ -551,7 +551,10 @@ function drawWinOverlay() {
 
     ctx.font = "14px 'DM Sans', sans-serif";
     ctx.fillStyle = "#7A7570";
-    ctx.fillText("Press New Game to play again", cx, cy + 18);
+    const resetMessage = myPlayerNumber === 1
+        ? "Press New Game to play again"
+        : "Waiting for the room host to start a new game";
+    ctx.fillText(resetMessage, cx, cy + 18);
 
     ctx.restore();
 }
@@ -826,10 +829,13 @@ function showGameScreen(roomId, playerNum) {
     document.getElementById("room-code-ingame").textContent = roomId;
     const badge = document.getElementById("online-you-badge");
     if (badge) badge.textContent = `You are Player ${playerNum}`;
+
+    const resetButton = document.getElementById("online-reset-button");
+    if (resetButton) resetButton.style.display = playerNum === 1 ? "" : "none";
 }
 
 function onlineResetGame() {
-    if (!currentRoomId) return;
+    if (!currentRoomId || myPlayerNumber !== 1) return;
     socket.emit("online_reset", { room_id: currentRoomId });
     resetTurnState();
 }

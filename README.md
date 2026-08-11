@@ -1,294 +1,253 @@
-# Nonaga — Algorithmic Game Playing and Networked Implementation
-
-This project is a digital implementation of the abstract two-player strategy game **Nonaga**. It includes a reusable Python rules engine, a browser-based interface for local play, an adversarial AI opponent, and a room-based online multiplayer mode using Flask-SocketIO.
-
-The project was developed as part of the COMP3931 Individual Project dissertation:
+# Nonaga
 
 **Algorithmic Game Playing and Networked Implementation for the Nonaga Strategy Game**
 
----
+Nonaga is a browser-based implementation of the abstract two-player strategy
+game. It combines a reusable Python rules engine, fixed-depth alpha-beta AI and
+server-authoritative Socket.IO multiplayer.
 
-## Features
+I developed the project individually for the University of Leeds COMP3931
+Individual Project dissertation.
 
-- Complete Nonaga rules engine implemented in Python
-- Browser-based local play interface
-- Human-vs-human local play
-- Human-vs-AI play with configurable AI difficulty
-- Ordered alpha-beta AI search with heuristic evaluation
-- Search-time relocation pruning for practical AI response times
-- Server-authoritative online multiplayer using Socket.IO
-- Timed reconnect handling for online rooms
-- Automated pytest test suite for engine, AI, and API behaviour
-- Tournament and benchmarking scripts for AI evaluation
+> **Project status:** Complete academic prototype. The application runs locally
+> and is not currently deployed.
 
----
+## Engineering highlights
 
-## Project Structure
+- One authoritative Python engine for local, AI and online play
+- Fixed-depth minimax and alpha-beta search with move ordering
+- Three handcrafted evaluation heuristics
+- Search-only relocation pruning to control the game's large branching factor
+- Server-authoritative, room-based multiplayer using Flask-SocketIO
+- Cryptographically generated reconnect tokens and a 60-second reconnect window
+- Tournament and benchmarking tools used to compare AI configurations
+- 54 automated tests covering the engine, AI and REST integration
+
+## What is Nonaga?
+
+Nonaga is played on a connected arrangement of hexagonal discs. Each player has
+three tokens. A turn has two stages:
+
+1. Move one token in a straight line until it reaches the furthest available
+   disc in that direction.
+2. Relocate an eligible unoccupied disc while keeping the board connected.
+
+A player wins by arranging their three tokens into one of the game's winning
+shapes: a straight line, triangle or tick.
+
+The combination of token movement and disc relocation creates a large search
+space: one token move can be followed by many possible source and destination
+disc combinations.
+
+## Application modes
+
+- **Local multiplayer:** two players share one browser.
+- **Human versus AI:** three difficulty profiles use different fixed depths,
+  heuristics and relocation-pruning settings.
+- **Online multiplayer:** two browsers join a room and play through a
+  server-authoritative Socket.IO connection.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Canvas browser client"] -->|REST: local and AI play| Flask["Flask application"]
+    Browser -->|Socket.IO: online play| Rooms["Room event handlers"]
+    Flask --> Engine["Authoritative game engine"]
+    Rooms --> Engine
+    Flask --> Search["AI search and heuristics"]
+    Search --> Engine
+```
+
+| Area | Responsibility |
+|---|---|
+| `game/` | Board representation, connectivity, legal moves, relocation and win detection |
+| `ai/` | Evaluation heuristics, minimax, alpha-beta variants, move ordering and experimental search methods |
+| `server/` | Flask routes, AI profiles, Socket.IO rooms, validation and reconnect handling |
+| `client/` | HTML templates, CSS and Canvas-based JavaScript interfaces |
+| `tests/` | Automated engine, AI and REST integration tests |
+| `tools/` | Search benchmarks, AI tournaments and evaluation outputs |
+
+Local play, AI play and online multiplayer all apply actions through the same
+rules engine. In online mode, the server stores the canonical room state,
+identifies the player associated with each connection and rejects actions that
+do not match the current turn or game phase.
+
+## AI design
+
+The project contains several adversarial-search implementations for evaluation:
+
+- baseline minimax
+- alpha-beta pruning
+- ordered alpha-beta pruning
+- an ordered alpha-beta variant with a transposition table
+- iterative deepening with a time budget
+
+The final browser application uses **fixed-depth ordered alpha-beta**, not
+iterative deepening. Its profiles are:
+
+| Difficulty | Search depth | Heuristic | Search move generation |
+|---|---:|---|---|
+| Easy | 1 | H1 | Exact |
+| Medium | 2 | H3 | Relocation-pruned, up to 10 candidates |
+| Hard | 3 | H3 | Relocation-pruned, up to 5 candidates |
+
+Relocation pruning applies only inside AI search. The rules engine and user
+interfaces continue to use exact legal-move generation. Because the pruning
+removes candidate moves, it improves practical response time but does not
+preserve a guarantee of finding the globally optimal move.
+
+### Handcrafted heuristics
+
+- **H1 — token proximity:** rewards compact own-token positions relative to the
+  opponent, with small adjacency and near-win tie-breakers.
+- **H2 — adjacency:** extends H1 with a stronger reward for adjacent token pairs.
+- **H3 — threat awareness:** extends H2 with a penalty when the opponent has an
+  immediate winning token move.
+
+Iterative deepening and transposition-table search remain available as
+experimental comparison methods in `ai/minimax.py` and the benchmarking tools;
+they were not used by the final evaluated browser agent.
+
+## Evaluation
+
+The repository includes the scripts and generated CSV outputs used to examine
+search performance and playing strength.
+
+| Evaluation evidence | Repository location |
+|---|---|
+| 2,250-game round-robin tournament | `tools/tournament_results/` |
+| AI matchup summaries and move timings | `tools/tournament_results/round_robin_summary.csv` |
+| Fixed-depth and iterative-search comparisons | `tools/search_comparison.csv` |
+| Iterative deepening and transposition-table comparison | `tools/iterative_tt_comparison.csv` |
+| LAN and internet multiplayer latency logs | `tools/latency_logs/` |
+
+The measured timings are experimental results rather than universal performance
+guarantees. They vary with the position, branching factor, pruning configuration
+and hardware.
+
+## Online multiplayer
+
+Online play uses in-memory rooms managed by Flask-SocketIO:
+
+1. Player 1 creates a four-digit room.
+2. Player 2 joins using the room code.
+3. The server assigns each connection a player number and reconnect token.
+4. Clients submit intended actions; the server checks identity, turn order and
+   legality before applying them to the canonical `GameState`.
+5. If a player disconnects, they have 60 seconds to return with their reconnect
+   token before forfeiting.
+
+This is a local or controlled-deployment prototype. It does not provide
+production authentication, persistent rooms, multi-worker state sharing, rate
+limiting or hardened cross-origin configuration.
+
+## Technology stack
+
+- Python 3.12
+- NumPy
+- Flask
+- Flask-SocketIO, python-socketio and python-engineio
+- HTML, CSS and JavaScript
+- Canvas 2D API
+- pytest
+
+## Project structure
 
 ```text
 Nonaga/
-├── ai/                 # AI search, heuristics, and move selection
-├── client/             # Browser templates, JavaScript, and CSS
-├── game/               # Core Nonaga rules engine and board logic
-├── server/             # Flask routes and Socket.IO multiplayer server
-├── tests/              # Automated pytest test suite
-├── tournament/         # Tournament and evaluation-related scripts/data
-├── run.py              # Main application entry point
-├── requirements.txt    # Python dependencies
-└── README.md           # Project documentation
+├── ai/                     # Search algorithms and evaluation heuristics
+├── client/
+│   ├── static/             # JavaScript and CSS
+│   └── templates/          # Flask HTML templates
+├── game/                   # Authoritative rules engine
+├── server/                 # Flask routes and Socket.IO event handlers
+├── tests/                  # Automated test suite
+├── tools/                  # Benchmarks, tournaments and generated results
+├── pytest.ini
+├── requirements.txt
+├── run.py                  # Browser application entry point
+└── run_console.py          # Console interface
 ```
 
-Local development folders such as `.venv/`, `.idea/`, `.pytest_cache/`, and `__pycache__/` are intentionally excluded from the submitted project.
+## Local setup
 
----
-
-## Requirements
-
-This project was developed and tested using **Python 3.12**.
-
-The required Python packages are listed in:
-
-```text
-requirements.txt
-```
-
-The main dependencies include:
-
-- Flask
-- Flask-SocketIO
-- NumPy
-- pytest
-
----
-
-## Setup Instructions
-
-### 1. Open the Project Folder
-
-Navigate into the root project directory:
+### 1. Clone and enter the repository
 
 ```bash
+git clone https://github.com/aamirk24/Nonaga.git
 cd Nonaga
 ```
 
-The root directory should contain files such as:
+### 2. Create and activate a virtual environment
 
-```text
-run.py
-requirements.txt
-README.md
-```
-
----
-
-### 2. Create a Virtual Environment
-
-On macOS/Linux:
+macOS or Linux:
 
 ```bash
-python -m venv .venv
-```
-
-On Windows:
-
-```bash
-python -m venv .venv
-```
-
----
-
-### 3. Activate the Virtual Environment
-
-On macOS/Linux:
-
-```bash
+python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
-```bash
+```powershell
+py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-On Windows Command Prompt:
+### 3. Install dependencies
 
 ```bash
-.venv\Scripts\activate
+python -m pip install -r requirements.txt
 ```
 
-After activation, the terminal should show `(.venv)` at the beginning of the command line.
-
----
-
-### 4. Install Dependencies
-
-Install all required packages using:
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Running the Application
-
-Start the application from the root project directory:
+### 4. Run the application
 
 ```bash
 python run.py
 ```
 
-Then open the application in a web browser at:
+Open <http://127.0.0.1:5000>.
 
-```text
-http://127.0.0.1:5000
-```
+To try online multiplayer locally, open two browser windows, create a room in
+one and join it from the other using the displayed code.
 
-The browser interface provides access to:
+## Tests
 
-- Local human-vs-human play
-- Human-vs-AI play
-- Online multiplayer rooms
-
----
-
-## Running Online Multiplayer Locally
-
-To test online multiplayer on the same machine:
-
-1. Start the server:
-
-```bash
-python run.py
-```
-
-2. Open two browser windows or tabs.
-
-3. Go to:
-
-```text
-http://127.0.0.1:5000
-```
-
-4. Create a room in one window.
-
-5. Join the room from the second window using the generated room code.
-
-The multiplayer mode is server-authoritative. The server stores the canonical game state and validates all submitted actions before broadcasting updates to both players.
-
----
-
-## Running Tests
-
-Run the full automated test suite from the root project directory:
+Run the complete suite from the repository root:
 
 ```bash
 python -m pytest -q
 ```
 
+At repository commit `a68e481`, the suite contains 54 tests across eight files.
 The tests cover:
 
-- Board initialisation
-- Token movement
-- Disc relocation
-- Connectivity enforcement
-- Win detection
-- AI move legality
-- REST/API consistency
+- board initialisation and connectivity
+- token movement and disc relocation
+- winning-shape detection
+- complete move generation
+- AI move legality and application
+- consistency between a sequence of REST actions and direct engine actions
 
-A successful run should complete without failures.
+The current suite does not provide browser end-to-end testing or comprehensive
+Socket.IO room and reconnection testing.
 
----
+## Known limitations
 
-## Core Design
+- The project has no live deployment.
+- Game and room state exists only in application memory and is lost on restart.
+- The local/AI REST mode uses one shared application-level game state.
+- Multiplayer state is not designed for multiple server workers.
+- Development startup enables Flask debugging and allows all Socket.IO origins.
+- Room codes are short and there is no rate limiting or production authentication.
+- AI response time grows rapidly with search depth and position complexity.
+- Search-only relocation pruning trades completeness for practical response time.
+- Some client assets are loaded from public CDNs and therefore require internet
+  access for the intended presentation.
 
-The project uses an **engine-first architecture**. All game rules are implemented in a single authoritative Python engine inside the `game/` package.
+## Academic context
 
-The browser client and online multiplayer system do not decide legality independently. Instead, they request legal actions from the server and submit intended moves, which are validated by the shared engine.
-
-This ensures that local play, AI play, and online multiplayer all use the same rule semantics.
-
----
-
-## AI System
-
-The AI subsystem is implemented in the `ai/` package. It includes:
-
-- Minimax baseline search
-- Alpha-beta pruning
-- Ordered alpha-beta search
-- Heuristic evaluation functions
-- Search-only relocation pruning
-- Move ordering
-- Transposition-table support
-
-The strongest practical evaluated configuration in the dissertation was the ordered alpha-beta agent using relocation pruning and the H3 threat-aware heuristic.
-
----
-
-## Online Multiplayer
-
-Online multiplayer is implemented using Flask-SocketIO.
-
-The server holds the canonical game state for each room. Clients submit intended actions, and the server validates them before broadcasting updated state to both players.
-
-The online system supports:
-
-- Room creation
-- Room joining
-- Server-authoritative move validation
-- Partial-turn handling
-- Timed reconnect handling
-- Room cleanup after disconnect timeout
-
-This is an academic prototype intended for local or controlled deployment. It does not include production authentication, persistent room storage, rate limiting, or hardened CORS configuration.
-
----
-
-## Evaluation Artefacts
-
-The project includes tournament and benchmarking support used to evaluate AI strength and performance. Tournament scripts and generated CSV outputs may be located in the `tournament/` directory, depending on the submitted version of the project.
-
-The dissertation evaluation was based on:
-
-- A 2,250-game round-robin AI tournament
-- AI move-time and node-count logging
-- Browser-side latency logs for LAN and internet multiplayer sessions
-
-Generated logs and CSV files are project outputs rather than external datasets.
-
----
-
-## Security and Deployment Notes
-
-This project is intended as an academic prototype, not a production-ready public game server.
-
-Known production limitations include:
-
-- No user authentication
-- No persistent database-backed room storage
-- No rate limiting
-- In-memory game rooms only
-- Development-oriented server configuration
-- Open CORS configuration for controlled testing
-
-These limitations are discussed in the dissertation as future work.
-
----
-
-## External Material
-
-No ready-made Nonaga game engine, AI implementation, multiplayer server, or browser client was incorporated into the submitted solution.
-
-The project uses third-party open-source Python and JavaScript libraries only as supporting infrastructure. All core rule logic, move generation, win detection, AI search procedures, tests, server routes, Socket.IO room handling, and browser interaction logic were developed for this project.
-
----
-
-## Author
-
-Aamir Khan  
-BSc Computer Science  
-University of Leeds  
-COMP3931 Individual Project  
-2025/26
+This was an individual University of Leeds dissertation project. The repository
+contains the implemented system and selected evaluation artefacts; it should be
+assessed as an academic prototype rather than a production service.

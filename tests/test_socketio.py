@@ -58,14 +58,16 @@ def start_room(socket_clients):
     )
 
 
-def test_room_creation_returns_room_and_reconnect_token(socket_clients):
+def test_room_creation_returns_secure_room_and_reconnect_tokens(
+    socket_clients, monkeypatch
+):
+    monkeypatch.setattr(socketio_events.secrets, "choice", lambda _: "7")
     client = socket_clients()
 
     created = create_room(client)
 
     assert created["player_number"] == 1
-    assert created["room_id"].isdigit()
-    assert len(created["room_id"]) == 4
+    assert created["room_id"] == "7777"
     assert len(created["reconnect_token"]) >= 24
     assert created["room_id"] in socketio_events._rooms
 
@@ -160,3 +162,54 @@ def test_server_applies_complete_online_turn(socket_clients):
     assert final_state["current_player"] == 2
     assert len(final_state["move_log"]) == 1
     assert next_legal_moves
+
+
+def test_non_host_cannot_reset_online_game(socket_clients):
+    _, player_two, created, _, _, _ = start_room(socket_clients)
+    original_game = socketio_events._rooms[created["room_id"]]["game"]
+
+    player_two.emit("online_reset", {"room_id": created["room_id"]})
+    error = event_payload(player_two.get_received(), "room_error")
+
+    assert error["error"] == "Only the room host may start a new game."
+    assert socketio_events._rooms[created["room_id"]]["game"] is original_game
+
+
+def test_room_host_can_reset_online_game(socket_clients):
+    player_one, player_two, created, _, _, _ = start_room(socket_clients)
+    original_game = socketio_events._rooms[created["room_id"]]["game"]
+
+    player_one.emit("online_reset", {"room_id": created["room_id"]})
+
+    player_one_state = event_payload(player_one.get_received(), "state_update")["state"]
+    player_two_state = event_payload(player_two.get_received(), "state_update")["state"]
+
+    assert player_one_state == player_two_state
+    assert player_one_state["current_player"] == 1
+    assert socketio_events._rooms[created["room_id"]]["game"] is not original_game
+
+
+def test_online_rooms_keep_game_state_and_events_isolated(socket_clients):
+    room_a_p1, room_a_p2, room_a, _, _, room_a_moves = start_room(socket_clients)
+    room_b_p1, room_b_p2, room_b, _, _, _ = start_room(socket_clients)
+
+    room_b_game = socketio_events._rooms[room_b["room_id"]]["game"]
+    room_b_state_before = room_b_game.to_dict()
+    token_move = room_a_moves["moves"][0]
+
+    room_a_p1.emit(
+        "online_move",
+        {
+            "token_from": token_move["from"],
+            "token_to": token_move["to"],
+        },
+    )
+
+    event_payload(room_a_p1.get_received(), "state_update")
+    event_payload(room_a_p2.get_received(), "state_update")
+
+    assert room_a["room_id"] != room_b["room_id"]
+    assert socketio_events._rooms[room_b["room_id"]]["game"] is room_b_game
+    assert room_b_game.to_dict() == room_b_state_before
+    assert room_b_p1.get_received() == []
+    assert room_b_p2.get_received() == []

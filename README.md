@@ -148,6 +148,7 @@ Online play uses in-memory rooms managed by Flask-SocketIO:
    legality before applying them to the canonical `GameState`.
 5. If a player disconnects, they have 60 seconds to return with their reconnect
    token before forfeiting.
+6. Player 1 acts as the room host and can start a new game for both players.
 
 This is a local or controlled-deployment prototype. It does not provide
 production authentication, persistent rooms, multi-worker state sharing, rate

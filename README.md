@@ -12,6 +12,17 @@ Individual Project dissertation.
 > **Project status:** Complete academic prototype. The application runs locally
 > and is not currently deployed.
 
+## Screenshots
+
+![Nonaga gameplay against the Medium AI](docs/images/nonaga-medium-ai.gif)
+
+*Six moves against the fixed-depth Medium AI, including token movement, disc
+relocation and server responses.*
+
+| Main menu | Human versus AI |
+|:---:|:---:|
+| ![Nonaga main menu showing local, AI and online play modes](docs/images/nonaga-menu.jpg) | ![Nonaga game board in human-versus-AI mode](docs/images/nonaga-ai-game.jpg) |
+
 ## Engineering highlights
 
 - One authoritative Python engine for local, AI and online play

@@ -6,6 +6,7 @@ import ai.minimax as minimax_module
 from ai.minimax import alphabeta_ordered_with_stats
 from game.game_state import GameState
 from game.notation import move_to_notation
+from server.config import settings
 from server.socketio_events import register_events
 
 app = Flask(
@@ -14,7 +15,11 @@ app = Flask(
     static_folder="../client/static"
 )
 
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
+socketio = SocketIO(
+    app,
+    cors_allowed_origins=list(settings.cors_allowed_origins),
+    async_mode="threading",
+)
 register_events(socketio)
 
 # ── Single-player game instance (local / AI modes) ────────────────────────────
@@ -273,4 +278,9 @@ def reset():
 
 
 if __name__ == "__main__":
-    socketio.run(app, host="127.0.0.1", port=5000, debug=True)
+    socketio.run(
+        app,
+        host=settings.host,
+        port=settings.port,
+        debug=settings.debug,
+    )

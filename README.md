@@ -151,7 +151,7 @@ Online play uses in-memory rooms managed by Flask-SocketIO:
 
 This is a local or controlled-deployment prototype. It does not provide
 production authentication, persistent rooms, multi-worker state sharing, rate
-limiting or hardened cross-origin configuration.
+limiting or a complete production deployment configuration.
 
 ## Technology stack
 
@@ -212,7 +212,28 @@ py -3.12 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### 4. Run the application
+### 4. Configure the server (optional)
+
+The default configuration binds to `127.0.0.1:5000`, disables debug mode and
+allows Socket.IO connections only from the two local browser origins. These
+defaults work with the local run command below.
+
+To override them, copy the environment template and edit only the values needed:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `NONAGA_HOST` | Server bind address | `127.0.0.1` |
+| `NONAGA_PORT` | Server port | `5000` |
+| `NONAGA_DEBUG` | Flask debug mode | `false` |
+| `NONAGA_CORS_ALLOWED_ORIGINS` | Comma-separated Socket.IO browser origins | Local port 5000 origins |
+
+Do not use `*` for `NONAGA_CORS_ALLOWED_ORIGINS` on an internet-facing host.
+
+### 5. Run the application
 
 ```bash
 python run.py
@@ -250,7 +271,8 @@ Socket.IO room and reconnection testing.
 - Game and room state exists only in application memory and is lost on restart.
 - The local/AI REST mode uses one shared application-level game state.
 - Multiplayer state is not designed for multiple server workers.
-- Development startup enables Flask debugging and allows all Socket.IO origins.
+- Internet deployment still requires an explicit trusted-origin list and an
+  appropriate production server configuration.
 - Room codes are short and there is no rate limiting or production authentication.
 - AI response time grows rapidly with search depth and position complexity.
 - Search-only relocation pruning trades completeness for practical response time.

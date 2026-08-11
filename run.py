@@ -1,4 +1,10 @@
 from server.app import app, socketio
+from server.config import settings
 
 if __name__ == "__main__":
-    socketio.run(app, host="127.0.0.1", port=5000, debug=True)
+    socketio.run(
+        app,
+        host=settings.host,
+        port=settings.port,
+        debug=settings.debug,
+    )

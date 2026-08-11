@@ -1,6 +1,11 @@
 from game.game_state import GameState
 from ai.heuristics import evaluate_state, hex_distance, pairwise_distance_sum
-from ai.minimax import minimax
+from ai.minimax import (
+    alphabeta_ordered_tt_with_stats,
+    alphabeta_ordered_with_stats,
+    iterative_deepening,
+    minimax,
+)
 
 
 def test_hex_distance_same_cell_zero():
@@ -63,3 +68,49 @@ def test_minimax_move_can_be_applied():
     state.relocate_disc(best_move["disc_from"], best_move["disc_to"])
 
     assert state.current_player == 2 or state.game_over
+
+
+def test_ordered_alphabeta_returns_legal_move_and_statistics():
+    state = GameState()
+
+    score, best_move, stats = alphabeta_ordered_with_stats(
+        state, depth=1, maximising=True
+    )
+
+    assert isinstance(score, (int, float))
+    assert best_move in state.generate_full_moves(state.current_player)
+    assert stats["nodes_evaluated"] > 0
+
+
+def test_transposition_table_search_returns_legal_move_and_cache_statistics():
+    state = GameState()
+
+    score, best_move, stats = alphabeta_ordered_tt_with_stats(
+        state, depth=1, maximising=True
+    )
+
+    assert isinstance(score, (int, float))
+    assert best_move in state.generate_full_moves(state.current_player)
+    assert stats["nodes_evaluated"] > 0
+    assert stats["tt_stores"] > 0
+    assert stats["tt_size"] > 0
+
+
+def test_iterative_deepening_returns_legal_fallback_when_budget_expires():
+    state = GameState()
+
+    score, best_move, stats = iterative_deepening(
+        state,
+        time_budget_sec=0,
+        maximising=True,
+        max_depth=3,
+        use_ordering=True,
+        use_transposition_table=True,
+    )
+
+    assert isinstance(score, (int, float))
+    assert best_move in state.generate_full_moves(state.current_player)
+    assert stats["timed_out"] is True
+    assert stats["deepest_completed_depth"] == 0
+    assert stats["used_ordering"] is True
+    assert stats["used_transposition_table"] is True

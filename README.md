@@ -2,6 +2,8 @@
 
 **Algorithmic Game Playing and Networked Implementation for the Nonaga Strategy Game**
 
+[![Tests](https://github.com/aamirk24/Nonaga/actions/workflows/tests.yml/badge.svg)](https://github.com/aamirk24/Nonaga/actions/workflows/tests.yml)
+
 Nonaga is a browser-based implementation of the abstract two-player strategy
 game. It combines a reusable Python rules engine, fixed-depth alpha-beta AI and
 server-authoritative Socket.IO multiplayer.
@@ -32,7 +34,8 @@ relocation and server responses.*
 - Server-authoritative, room-based multiplayer using Flask-SocketIO
 - Cryptographically generated reconnect tokens and a 60-second reconnect window
 - Tournament and benchmarking tools used to compare AI configurations
-- 54 automated tests covering the engine, AI and REST integration
+- 71 automated tests covering the engine, AI, REST integration, server
+  configuration and Socket.IO multiplayer
 
 ## What is Nonaga?
 
@@ -263,18 +266,20 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-At repository commit `a68e481`, the suite contains 54 tests across eight files.
-The tests cover:
+The current suite contains 71 tests across ten files. The tests cover:
 
 - board initialisation and connectivity
 - token movement and disc relocation
 - winning-shape detection
 - complete move generation
 - AI move legality and application
+- ordered alpha-beta, transposition-table and iterative-deepening search paths
 - consistency between a sequence of REST actions and direct engine actions
+- server configuration parsing and safe defaults
+- Socket.IO room creation, authorization, reconnection and room isolation
 
-The current suite does not provide browser end-to-end testing or comprehensive
-Socket.IO room and reconnection testing.
+The current suite does not provide browser end-to-end testing or exhaustive
+multiplayer concurrency and load testing.
 
 ## Known limitations
 
